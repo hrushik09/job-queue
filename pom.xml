@@ -6,6 +6,7 @@
   <groupId>com.hrushi</groupId>
   <artifactId>job-queue</artifactId>
   <version>1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
 
   <name>job-queue</name>
   <!-- FIXME change it to the project's website -->
