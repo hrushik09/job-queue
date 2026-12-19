@@ -1,4 +1,4 @@
-package com.hrushi;
+package com.hrushi.jobqueue;
 
 /**
  * Hello world!
