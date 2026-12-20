@@ -1,5 +1,6 @@
 package com.hrushi.jobqueue.demo;
 
+import com.hrushi.jobqueue.Handler;
 import com.hrushi.jobqueue.Jobs;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -7,6 +8,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
+import java.util.Map;
 
 @Component
 class Runner implements CommandLineRunner {
@@ -19,7 +21,8 @@ class Runner implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        Jobs jobs = new Jobs();
+        Handler helloHandler = s -> log.info("handling hello job: payload was {}", s);
+        Jobs jobs = new Jobs(Map.of("hello", helloHandler));
         long id = jobs.enqueue(dataSource, "hello", """
                 {"name": "John Doe"}
                 """);
