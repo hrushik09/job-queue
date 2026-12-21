@@ -81,6 +81,7 @@ public class Worker {
                                 ups.setLong(1, id);
                                 ups.executeUpdate();
                             }
+                            continue;
                         }
                         handler.handle(jobPayload);
                         try (PreparedStatement ups = conn.prepareStatement("""
