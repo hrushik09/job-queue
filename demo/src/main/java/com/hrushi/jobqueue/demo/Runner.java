@@ -28,5 +28,9 @@ class Runner implements CommandLineRunner {
                 {"name": "John Doe"}
                 """);
         log.info("enqueued bye job with id {}", byeId);
+        long missingJobId = jobs.enqueue(dataSource, "missingJob", """
+                {"name": "John Doe"}
+                """);
+        log.info("enqueued missing job with id {}", missingJobId);
     }
 }

@@ -6,5 +6,5 @@ create table job_queue (
     created_at timestamptz not null default now(),
 
     constraint pk_job_queue primary key (id),
-    constraint ck_job_queue_status check (status in ('PENDING', 'IN_PROGRESS', 'DONE'))
+    constraint ck_job_queue_status check (status in ('PENDING', 'IN_PROGRESS', 'FAILED', 'DONE'))
 );

@@ -71,6 +71,17 @@ public class Worker {
                             ups.executeUpdate();
                         }
                         Handler handler = registry.handlerFor(jobType);
+                        if (handler == null) {
+                            log.error("no handler found for id {}", id);
+                            try (PreparedStatement ups = conn.prepareStatement("""
+                                update job_queue
+                                set status = 'FAILED'
+                                where id = ?
+                                """)) {
+                                ups.setLong(1, id);
+                                ups.executeUpdate();
+                            }
+                        }
                         handler.handle(jobPayload);
                         try (PreparedStatement ups = conn.prepareStatement("""
                                 update job_queue
