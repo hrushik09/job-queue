@@ -22,14 +22,19 @@ class Runner implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        Handler helloHandler = s -> log.info("handling hello job: payload was {}", s);
-        Worker worker = new Worker(Map.of("hello", helloHandler), dataSource);
+        Handler helloHandler = s -> log.info("hello, {}", s);
+        Handler byeHandler = s -> log.info("bye, {}", s);
+        Worker worker = new Worker(Map.of("hello", helloHandler, "bye", byeHandler), dataSource);
         worker.start();
         Jobs jobs = new Jobs();
-        long id = jobs.enqueue(dataSource, "hello", """
+        long helloId = jobs.enqueue(dataSource, "hello", """
                 {"name": "John Doe"}
                 """);
-        log.info("enqueued job with id {}", id);
+        log.info("enqueued hello job with id {}", helloId);
+        long byeId = jobs.enqueue(dataSource, "bye", """
+                {"name": "John Doe"}
+                """);
+        log.info("enqueued bye job with id {}", byeId);
         worker.stop();
     }
 }
