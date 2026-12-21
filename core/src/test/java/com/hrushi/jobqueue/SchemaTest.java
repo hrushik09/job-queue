@@ -9,9 +9,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,15 +29,14 @@ class SchemaTest {
                 sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
                 assertThat(sql).isNotEmpty();
             }
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.executeUpdate();
+            try (Statement st = conn.createStatement()) {
+                st.execute(sql);
             }
-            try (PreparedStatement ps = conn.prepareStatement("select to_regclass('public.job_queue')")) {
-                try (ResultSet rs = ps.executeQuery()) {
-                    rs.next();
-                    String table = rs.getString(1);
-                    assertThat(table).isEqualTo("job_queue");
-                }
+            try (Statement st = conn.createStatement();
+                 ResultSet rs = st.executeQuery("select to_regclass('public.job_queue')")) {
+                rs.next();
+                String table = rs.getString(1);
+                assertThat(table).isEqualTo("job_queue");
             }
         }
     }
