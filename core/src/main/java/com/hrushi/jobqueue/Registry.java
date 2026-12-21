@@ -8,4 +8,8 @@ class Registry {
     Registry(Map<String, Handler> handlers) {
         this.handlers = handlers;
     }
+
+    Handler handlerFor(String jobType) {
+        return handlers.get(jobType);
+    }
 }
