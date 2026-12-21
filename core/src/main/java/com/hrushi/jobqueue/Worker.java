@@ -25,19 +25,27 @@ public class Worker {
     }
 
     public void start() {
+        log.info("starting worker");
         executorService = Executors.newSingleThreadScheduledExecutor();
         executorService.scheduleWithFixedDelay(this::poll, 1, 1, TimeUnit.SECONDS);
     }
 
     public void stop() {
+        log.info("stopping worker");
         if (executorService == null) {
             return;
         }
+        executorService.shutdown();
         try {
-            executorService.awaitTermination(5, TimeUnit.SECONDS);
-            executorService = null;
+            if (!executorService.awaitTermination(5, TimeUnit.SECONDS)) {
+                executorService.shutdownNow();
+                if (!executorService.awaitTermination(5, TimeUnit.SECONDS)) {
+                    log.error("executor service did not terminate");
+                }
+            }
         } catch (InterruptedException e) {
             executorService.shutdownNow();
+            Thread.currentThread().interrupt();
         }
     }
 
