@@ -7,7 +7,6 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -95,8 +94,8 @@ public class Worker {
                     }
                 }
             }
-        } catch (SQLException e) {
-            log.error("error during poll: {}", e.getMessage());
+        } catch (Exception e) {
+            log.error("error during poll: {}", e.getMessage(), e);
         }
     }
 }
