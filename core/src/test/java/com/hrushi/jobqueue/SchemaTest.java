@@ -18,23 +18,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers
 class SchemaTest {
     @Container
-    static PostgreSQLContainer postgreSQLContainer = new PostgreSQLContainer("postgres:18");
+    PostgreSQLContainer postgreSQLContainer = new PostgreSQLContainer("postgres:18");
 
     @Test
-    void givenSchemaLocation_whenRead_thenSuccess() throws IOException {
-        try (InputStream in = getClass().getResourceAsStream("/schema.sql")) {
-            assertThat(in).isNotNull();
-            String sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-            assertThat(sql).isNotEmpty();
-        }
-    }
-
-    @Test
-    void givenSchema_whenApplied_thenSuccess() throws SQLException, IOException {
+    void givenEmptyDatabase_whenSchemaApplied_thenJobQueueTableExists() throws SQLException, IOException {
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             String sql;
             try (InputStream in = getClass().getResourceAsStream("/schema.sql")) {
+                assertThat(in).isNotNull();
                 sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                assertThat(sql).isNotEmpty();
             }
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.executeUpdate();
