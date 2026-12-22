@@ -63,7 +63,7 @@ class SchemaTest {
             }
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {
-            try (PreparedStatement ps = conn.prepareStatement("insert into job_queue (job_type) values (?)")) {
+            try (PreparedStatement ps = conn.prepareStatement("insert into job_queue (job_type, job_payload) values (?, '{}'::jsonb)")) {
                 ps.setString(1, "a".repeat(length));
                 assertThatThrownBy(ps::executeUpdate)
                         .isInstanceOf(SQLException.class)
