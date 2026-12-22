@@ -1,7 +1,6 @@
 package com.hrushi.jobqueue;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -14,6 +13,6 @@ public class AppTest {
      */
     @Test
     public void shouldAnswerWithTrue() {
-        assertTrue(true);
+        Assertions.assertThat(true).isTrue();
     }
 }
