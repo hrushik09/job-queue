@@ -71,4 +71,34 @@ class SchemaTest {
             }
         }
     }
+
+    @Test
+    void givenJob_whenInserted_thenStatusIsPending() throws IOException, SQLException {
+        String sql;
+        try (InputStream in = getClass().getResourceAsStream("/schema.sql")) {
+            sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            try (Statement st = conn.createStatement()) {
+                st.execute(sql);
+            }
+        }
+        long id;
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            try (Statement st = conn.createStatement()) {
+                ResultSet rs = st.executeQuery("insert into job_queue (job_type, job_payload) values ('test', '{}'::jsonb) returning id");
+                rs.next();
+                id = rs.getLong(1);
+            }
+        }
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
+                ps.setLong(1, id);
+                ResultSet rs = ps.executeQuery();
+                rs.next();
+                String status = rs.getString(1);
+                assertThat(status).isEqualTo("PENDING");
+            }
+        }
+    }
 }
