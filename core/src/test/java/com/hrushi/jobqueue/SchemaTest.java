@@ -1,6 +1,8 @@
 package com.hrushi.jobqueue;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -8,12 +10,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Testcontainers
 class SchemaTest {
@@ -46,6 +46,28 @@ class SchemaTest {
                 rs.next();
                 String tableName = rs.getString(1);
                 assertThat(tableName).isEqualTo("job_queue");
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 37})
+    void givenJobTypeLengthOutsideRange_whenInserted_thenRejected(int length) throws IOException, SQLException {
+        String sql;
+        try (InputStream in = getClass().getResourceAsStream("/schema.sql")) {
+            sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            try (Statement st = conn.createStatement()) {
+                st.execute(sql);
+            }
+        }
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            try (PreparedStatement ps = conn.prepareStatement("insert into job_queue (job_type) values (?)")) {
+                ps.setString(1, "a".repeat(length));
+                assertThatThrownBy(ps::executeUpdate)
+                        .isInstanceOf(SQLException.class)
+                        .hasMessageContaining("ck_job_queue_job_type_range");
             }
         }
     }
