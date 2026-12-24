@@ -38,4 +38,20 @@ class RegistryTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("jobType 'empty' is present more than once");
     }
+
+    @Test
+    void givenNullJobType_whenHandlerForIsCalled_thenThrows() {
+        Registry registry = new Registry(List.of());
+        assertThatThrownBy(() -> registry.handlerFor(null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("jobType must not be null");
+    }
+
+    @Test
+    void givenNoHandlerForJobType_whenHandlerForIsCalled_thenThrows() {
+        Registry registry = new Registry(List.of());
+        assertThatThrownBy(() -> registry.handlerFor("missing"))
+                .isInstanceOf(HandlerNotFoundException.class)
+                .hasMessage("no handler found for jobType 'missing'");
+    }
 }

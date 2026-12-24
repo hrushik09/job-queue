@@ -3,6 +3,7 @@ package com.hrushi.jobqueue;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 class Registry {
     private final Map<String, Handler> map;
@@ -19,6 +20,11 @@ class Registry {
     }
 
     Handler handlerFor(String jobType) {
-        return map.get(jobType);
+        Objects.requireNonNull(jobType, "jobType must not be null");
+        Handler handler = map.get(jobType);
+        if (handler == null) {
+            throw new HandlerNotFoundException(jobType);
+        }
+        return handler;
     }
 }
