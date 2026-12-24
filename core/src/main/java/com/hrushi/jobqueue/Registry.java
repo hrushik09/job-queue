@@ -8,13 +8,14 @@ class Registry {
     private final Map<String, Handler> map;
 
     Registry(List<HandlerRegistration> registrations) {
-        map = new HashMap<>();
+        Map<String, Handler> handlers = new HashMap<>();
         for (HandlerRegistration registration : registrations) {
-            Handler previousHandler = map.putIfAbsent(registration.jobType(), registration.handler());
+            Handler previousHandler = handlers.putIfAbsent(registration.jobType(), registration.handler());
             if (previousHandler != null) {
                 throw new IllegalArgumentException("jobType '" + registration.jobType() + "' is present more than once");
             }
         }
+        this.map = Map.copyOf(handlers);
     }
 
     Handler handlerFor(String jobType) {
