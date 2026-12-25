@@ -42,9 +42,9 @@ class SchemaTest {
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (Statement st = conn.createStatement()) {
-                try (ResultSet rs = st.executeQuery("select to_regclass('public.job_queue')")) {
+                try (ResultSet rs = st.executeQuery("select to_regclass('public.job_queue') as table_name")) {
                     assertThat(rs.next()).isTrue();
-                    assertThat(rs.getString(1)).isEqualTo("job_queue");
+                    assertThat(rs.getString("table_name")).isEqualTo("job_queue");
                     assertThat(rs.next()).isFalse();
                 }
             }
@@ -82,7 +82,7 @@ class SchemaTest {
                 ps.setLong(1, id);
                 try (ResultSet rs = ps.executeQuery()) {
                     assertThat(rs.next()).isTrue();
-                    assertThat(rs.getString(1)).isEqualTo("PENDING");
+                    assertThat(rs.getString("status")).isEqualTo("PENDING");
                 }
             }
         }
