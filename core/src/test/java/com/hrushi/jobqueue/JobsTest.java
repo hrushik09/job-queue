@@ -2,6 +2,8 @@ package com.hrushi.jobqueue;
 
 import org.json.JSONException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -81,6 +83,19 @@ class JobsTest extends DatabaseTest {
                     """))
                     .isInstanceOf(AutoCommitConnectionRejectedException.class)
                     .hasMessage("connection is rejected because is has auto-commit on");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 37})
+    void givenJobTypeLengthOutsideRange_whenEnqueued_thenRejected(int length) throws SQLException, IOException {
+        applySchema(postgreSQLContainer);
+        Jobs jobs = new Jobs();
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            conn.setAutoCommit(false);
+            assertThatThrownBy(() -> jobs.enqueue(conn, "a".repeat(length), "{}"))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("jobType length must be [1, 36]");
         }
     }
 }

@@ -7,6 +7,9 @@ import java.sql.SQLException;
 
 public class Jobs {
     public long enqueue(Connection connection, String jobType, String jobPayload) throws SQLException {
+        if (jobType.isEmpty() || jobType.length() > 36) {
+            throw new IllegalArgumentException("jobType length must be [1, 36]");
+        }
         if (connection.getAutoCommit()) {
             throw new AutoCommitConnectionRejectedException();
         }
