@@ -8,6 +8,6 @@
   - [x] validate jobType length
   - [x] enqueue checks insert returns 1 row
   - [x] enqueue's exceptions rethrown?
-  - [ ] fix status in ADRs 2 and 3
+  - [x] fix status in ADRs 2 and 3
   - [ ] add ADRs for this branch, if any
 - [ ] Worker thread polls the table every second, processes a row and marks it done
