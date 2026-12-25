@@ -21,7 +21,9 @@ public class Jobs {
             ps.setString(1, jobType);
             ps.setString(2, jobPayload);
             try (ResultSet rs = ps.executeQuery()) {
-                rs.next();
+                if (!rs.next()) {
+                    throw new IllegalStateException("expected one row, got none");
+                }
                 return rs.getLong("id");
             }
         }
