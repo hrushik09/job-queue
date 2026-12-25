@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Testcontainers
-class SchemaTest {
+class SchemaTest extends DatabaseTest {
     @Container
     PostgreSQLContainer postgreSQLContainer = new PostgreSQLContainer("postgres:18");
 
@@ -54,7 +54,7 @@ class SchemaTest {
     @ParameterizedTest
     @ValueSource(ints = {0, 37})
     void givenJobTypeLengthOutsideRange_whenInserted_thenRejected(int length) throws IOException, SQLException {
-        applySchema();
+        applySchema(postgreSQLContainer);
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (PreparedStatement ps = conn.prepareStatement("insert into job_queue (job_type, job_payload) values (?, '{}'::jsonb)")) {
                 ps.setString(1, "a".repeat(length));
@@ -67,7 +67,7 @@ class SchemaTest {
 
     @Test
     void givenJob_whenInserted_thenStatusIsPending() throws IOException, SQLException {
-        applySchema();
+        applySchema(postgreSQLContainer);
         long id;
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (Statement st = conn.createStatement()) {
@@ -84,18 +84,6 @@ class SchemaTest {
                     assertThat(rs.next()).isTrue();
                     assertThat(rs.getString("status")).isEqualTo("PENDING");
                 }
-            }
-        }
-    }
-
-    private void applySchema() throws IOException, SQLException {
-        String sql;
-        try (InputStream in = getClass().getResourceAsStream("/schema.sql")) {
-            sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        }
-        try (Connection conn = postgreSQLContainer.createConnection("")) {
-            try (Statement st = conn.createStatement()) {
-                st.execute(sql);
             }
         }
     }

@@ -1,0 +1,49 @@
+package com.hrushi.jobqueue;
+
+import org.json.JSONException;
+import org.junit.jupiter.api.Test;
+import org.skyscreamer.jsonassert.JSONAssert;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@Testcontainers
+class JobsTest extends DatabaseTest {
+    @Container
+    PostgreSQLContainer postgreSQLContainer = new PostgreSQLContainer("postgres:18");
+
+    @Test
+    void givenJobEnqueuedForTransactionInProgress_whenTransactionCommitted_thenJobIsCommittedToo() throws SQLException, IOException, JSONException {
+        applySchema(postgreSQLContainer);
+        Jobs jobs = new Jobs();
+        long id;
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            conn.setAutoCommit(false);
+            id = jobs.enqueue(conn, "greet", """
+                    {"name": "John Doe"}
+                    """);
+            conn.commit();
+        }
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            try (PreparedStatement ps = conn.prepareStatement("select job_type, job_payload::text from job_queue where id = ?")) {
+                ps.setLong(1, id);
+                try (ResultSet rs = ps.executeQuery()) {
+                    assertThat(rs.next()).isTrue();
+                    assertThat(rs.getString("job_type")).isEqualTo("greet");
+                    JSONAssert.assertEquals("""
+                            {"name": "John Doe"}
+                            """, rs.getString("job_payload"), true);
+                    assertThat(rs.next()).isFalse();
+                }
+            }
+        }
+    }
+}

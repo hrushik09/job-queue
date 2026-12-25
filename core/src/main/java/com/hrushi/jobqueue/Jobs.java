@@ -1,0 +1,23 @@
+package com.hrushi.jobqueue;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+public class Jobs {
+    public long enqueue(Connection connection, String jobType, String jobPayload) throws SQLException {
+        try (PreparedStatement ps = connection.prepareStatement("""
+                insert into job_queue (job_type, job_payload)
+                values (?, ?::jsonb)
+                returning id
+                """)) {
+            ps.setString(1, jobType);
+            ps.setString(2, jobPayload);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getLong("id");
+            }
+        }
+    }
+}
