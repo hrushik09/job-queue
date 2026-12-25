@@ -7,6 +7,9 @@ import java.sql.SQLException;
 
 public class Jobs {
     public long enqueue(Connection connection, String jobType, String jobPayload) throws SQLException {
+        if (connection.getAutoCommit()) {
+            throw new AutoCommitConnectionRejectedException();
+        }
         try (PreparedStatement ps = connection.prepareStatement("""
                 insert into job_queue (job_type, job_payload)
                 values (?, ?::jsonb)

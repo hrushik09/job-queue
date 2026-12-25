@@ -14,6 +14,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Testcontainers
 class JobsTest extends DatabaseTest {
@@ -66,6 +67,20 @@ class JobsTest extends DatabaseTest {
                     assertThat(rs.next()).isFalse();
                 }
             }
+        }
+    }
+
+    @Test
+    void givenConnectionWithAutoCommitOn_whenJobEnqueued_thenRejected() throws SQLException, IOException {
+        applySchema(postgreSQLContainer);
+        Jobs jobs = new Jobs();
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            conn.setAutoCommit(true);
+            assertThatThrownBy(() -> jobs.enqueue(conn, "reject", """
+                    {"value": "dummy"}
+                    """))
+                    .isInstanceOf(AutoCommitConnectionRejectedException.class)
+                    .hasMessage("connection is rejected because is has auto-commit on");
         }
     }
 }
