@@ -27,7 +27,7 @@ class JobsTest extends DatabaseTest {
         long id;
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             conn.setAutoCommit(false);
-            id = jobs.enqueue(conn, "greet", """
+            id = jobs.enqueue(conn, "enqueued", """
                     {"name": "John Doe"}
                     """);
             conn.commit();
@@ -37,10 +37,32 @@ class JobsTest extends DatabaseTest {
                 ps.setLong(1, id);
                 try (ResultSet rs = ps.executeQuery()) {
                     assertThat(rs.next()).isTrue();
-                    assertThat(rs.getString("job_type")).isEqualTo("greet");
+                    assertThat(rs.getString("job_type")).isEqualTo("enqueued");
                     JSONAssert.assertEquals("""
                             {"name": "John Doe"}
                             """, rs.getString("job_payload"), true);
+                    assertThat(rs.next()).isFalse();
+                }
+            }
+        }
+    }
+
+    @Test
+    void givenJobEnqueuedForTransactionInProgress_whenTransactionIsRolledBack_thenJobIsRolledBackToo() throws SQLException, IOException {
+        applySchema(postgreSQLContainer);
+        Jobs jobs = new Jobs();
+        long id;
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            conn.setAutoCommit(false);
+            id = jobs.enqueue(conn, "rolledback", """
+                    {"type": "test"}
+                    """);
+            conn.rollback();
+        }
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            try (PreparedStatement ps = conn.prepareStatement("select job_type, job_payload::text from job_queue where id = ?")) {
+                ps.setLong(1, id);
+                try (ResultSet rs = ps.executeQuery()) {
                     assertThat(rs.next()).isFalse();
                 }
             }
