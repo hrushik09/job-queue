@@ -42,10 +42,11 @@ class SchemaTest {
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (Statement st = conn.createStatement()) {
-                ResultSet rs = st.executeQuery("select to_regclass('public.job_queue')");
-                rs.next();
-                String tableName = rs.getString(1);
-                assertThat(tableName).isEqualTo("job_queue");
+                try (ResultSet rs = st.executeQuery("select to_regclass('public.job_queue')")) {
+                    assertThat(rs.next()).isTrue();
+                    assertThat(rs.getString(1)).isEqualTo("job_queue");
+                    assertThat(rs.next()).isFalse();
+                }
             }
         }
     }
@@ -70,18 +71,19 @@ class SchemaTest {
         long id;
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (Statement st = conn.createStatement()) {
-                ResultSet rs = st.executeQuery("insert into job_queue (job_type, job_payload) values ('test', '{}'::jsonb) returning id");
-                rs.next();
-                id = rs.getLong(1);
+                try (ResultSet rs = st.executeQuery("insert into job_queue (job_type, job_payload) values ('test', '{}'::jsonb) returning id")) {
+                    assertThat(rs.next()).isTrue();
+                    id = rs.getLong(1);
+                }
             }
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
                 ps.setLong(1, id);
-                ResultSet rs = ps.executeQuery();
-                rs.next();
-                String status = rs.getString(1);
-                assertThat(status).isEqualTo("PENDING");
+                try (ResultSet rs = ps.executeQuery()) {
+                    assertThat(rs.next()).isTrue();
+                    assertThat(rs.getString(1)).isEqualTo("PENDING");
+                }
             }
         }
     }
