@@ -7,7 +7,7 @@
   - [x] reject a `Connection` if it has auto-commit on
   - [x] validate jobType length
   - [x] enqueue checks insert returns 1 row
-  - [ ] enqueue's exceptions rethrown?
+  - [x] enqueue's exceptions rethrown?
   - [ ] fix status in ADRs 2 and 3
   - [ ] add ADRs for this branch, if any
 - [ ] Worker thread polls the table every second, processes a row and marks it done
