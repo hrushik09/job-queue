@@ -73,7 +73,7 @@ class JobsTest extends DatabaseTest {
     }
 
     @Test
-    void givenConnectionWithAutoCommitOn_whenJobEnqueued_thenRejected() throws SQLException, IOException {
+    void givenConnectionWithAutoCommitOn_whenJobEnqueued_thenThrows() throws SQLException, IOException {
         applySchema(postgreSQLContainer);
         Jobs jobs = new Jobs();
         try (Connection conn = postgreSQLContainer.createConnection("")) {
@@ -88,7 +88,7 @@ class JobsTest extends DatabaseTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, 37})
-    void givenJobTypeLengthOutsideRange_whenEnqueued_thenRejected(int length) throws SQLException, IOException {
+    void givenJobTypeLengthOutsideRange_whenEnqueued_thenThrows(int length) throws SQLException, IOException {
         applySchema(postgreSQLContainer);
         Jobs jobs = new Jobs();
         try (Connection conn = postgreSQLContainer.createConnection("")) {
