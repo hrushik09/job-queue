@@ -55,7 +55,7 @@ class JobsTest extends DatabaseTest {
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             conn.setAutoCommit(false);
             id = jobs.enqueue(conn, "rolledback", """
-                    {"type": "test"}
+                    {"value": "dummy"}
                     """);
             conn.rollback();
         }
