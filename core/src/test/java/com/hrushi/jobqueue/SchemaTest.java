@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Testcontainers
-class SchemaTest {
+class SchemaTest extends DatabaseTest {
     @Container
     PostgreSQLContainer postgreSQLContainer = new PostgreSQLContainer("postgres:18");
 
@@ -42,10 +42,11 @@ class SchemaTest {
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (Statement st = conn.createStatement()) {
-                ResultSet rs = st.executeQuery("select to_regclass('public.job_queue')");
-                rs.next();
-                String tableName = rs.getString(1);
-                assertThat(tableName).isEqualTo("job_queue");
+                try (ResultSet rs = st.executeQuery("select to_regclass('public.job_queue') as table_name")) {
+                    assertThat(rs.next()).isTrue();
+                    assertThat(rs.getString("table_name")).isEqualTo("job_queue");
+                    assertThat(rs.next()).isFalse();
+                }
             }
         }
     }
@@ -53,7 +54,7 @@ class SchemaTest {
     @ParameterizedTest
     @ValueSource(ints = {0, 37})
     void givenJobTypeLengthOutsideRange_whenInserted_thenRejected(int length) throws IOException, SQLException {
-        applySchema();
+        applySchema(postgreSQLContainer);
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (PreparedStatement ps = conn.prepareStatement("insert into job_queue (job_type, job_payload) values (?, '{}'::jsonb)")) {
                 ps.setString(1, "a".repeat(length));
@@ -66,34 +67,23 @@ class SchemaTest {
 
     @Test
     void givenJob_whenInserted_thenStatusIsPending() throws IOException, SQLException {
-        applySchema();
+        applySchema(postgreSQLContainer);
         long id;
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (Statement st = conn.createStatement()) {
-                ResultSet rs = st.executeQuery("insert into job_queue (job_type, job_payload) values ('test', '{}'::jsonb) returning id");
-                rs.next();
-                id = rs.getLong(1);
+                try (ResultSet rs = st.executeQuery("insert into job_queue (job_type, job_payload) values ('test', '{}'::jsonb) returning id")) {
+                    assertThat(rs.next()).isTrue();
+                    id = rs.getLong(1);
+                }
             }
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
                 ps.setLong(1, id);
-                ResultSet rs = ps.executeQuery();
-                rs.next();
-                String status = rs.getString(1);
-                assertThat(status).isEqualTo("PENDING");
-            }
-        }
-    }
-
-    private void applySchema() throws IOException, SQLException {
-        String sql;
-        try (InputStream in = getClass().getResourceAsStream("/schema.sql")) {
-            sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        }
-        try (Connection conn = postgreSQLContainer.createConnection("")) {
-            try (Statement st = conn.createStatement()) {
-                st.execute(sql);
+                try (ResultSet rs = ps.executeQuery()) {
+                    assertThat(rs.next()).isTrue();
+                    assertThat(rs.getString("status")).isEqualTo("PENDING");
+                }
             }
         }
     }
