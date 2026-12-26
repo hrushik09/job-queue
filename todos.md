@@ -2,7 +2,7 @@
 
 - [x] Decide table schema
 - [x] Handler registry
-- [ ] Use `enqueue` to add a row
+- [x] Use `enqueue` to add a row
   - [x] `enqueue` accepts a `Connection` from client, so the job commits or rolls back with the transaction
   - [x] reject a `Connection` if it has auto-commit on
   - [x] validate jobType length
