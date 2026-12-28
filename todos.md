@@ -21,3 +21,4 @@
       - [ ] fetch handler and run `handle`
       - [ ] mark as 'DONE' or 'FAILED' based on the execution of `handle`
       - [ ] an exception in processing one job should not affect the rest
+- [ ] Check if DatabaseTest should handle postgresql container lifecycle
