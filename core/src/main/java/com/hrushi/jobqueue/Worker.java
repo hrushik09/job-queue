@@ -33,7 +33,7 @@ public class Worker {
         }
         ThreadFactory factory = Thread.ofPlatform().name("job-poller").daemon(true).factory();
         poller = Executors.newSingleThreadScheduledExecutor(factory);
-        poller.scheduleWithFixedDelay(this::poll, 1, 1, TimeUnit.SECONDS);
+        poller.scheduleWithFixedDelay(this::processJobs, 1, 1, TimeUnit.SECONDS);
     }
 
     public void stop() {
@@ -57,28 +57,10 @@ public class Worker {
         }
     }
 
-    private void poll() {
+    private void processJobs() {
         log.info("polling");
-        List<PolledJob> polledJobs;
-        try (Connection conn = dataSource.getConnection()) {
-            try (PreparedStatement ps = conn.prepareStatement("""
-                    select id, job_type, job_payload
-                    from job_queue
-                    where status = 'PENDING' and job_type = any (?)
-                    order by id
-                    limit 10
-                    """)) {
-                ps.setArray(1, conn.createArrayOf("text", registry.registeredJobTypes()));
-                try (ResultSet rs = ps.executeQuery()) {
-                    polledJobs = new ArrayList<>();
-                    while (rs.next()) {
-                        polledJobs.add(new PolledJob(rs.getLong("id"),
-                                rs.getString("job_type"), rs.getString("job_payload")));
-                    }
-                }
-            }
-        } catch (SQLException e) {
-            log.error("error while polling jobs, abandoning this poll attempt", e);
+        List<PolledJob> polledJobs = pollJobs();
+        if (polledJobs.isEmpty()) {
             return;
         }
         for (PolledJob polledJob : polledJobs) {
@@ -115,6 +97,32 @@ public class Worker {
             } catch (SQLException e) {
                 log.error("error while processing job {}", polledJob.id(), e);
             }
+        }
+    }
+
+    private List<PolledJob> pollJobs() {
+        try (Connection conn = dataSource.getConnection()) {
+            String sql = """
+                    select id, job_type, job_payload
+                    from job_queue
+                    where status = 'PENDING' and job_type = any (?)
+                    order by id
+                    limit 10
+                    """;
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setArray(1, conn.createArrayOf("text", registry.registeredJobTypes()));
+                try (ResultSet rs = ps.executeQuery()) {
+                    List<PolledJob> polledJobs = new ArrayList<>();
+                    while (rs.next()) {
+                        polledJobs.add(new PolledJob(rs.getLong("id"),
+                                rs.getString("job_type"), rs.getString("job_payload")));
+                    }
+                    return polledJobs;
+                }
+            }
+        } catch (SQLException e) {
+            log.error("error while polling jobs, abandoning this poll attempt", e);
+            return List.of();
         }
     }
 }
