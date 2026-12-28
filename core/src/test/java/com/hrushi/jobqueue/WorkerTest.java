@@ -16,6 +16,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -56,14 +58,17 @@ class WorkerTest extends DatabaseTest {
     }
 
     @Test
-    void givenSimpleEnqueuedJob_whenPolled_thenJobGoesInProgressThenDone() throws SQLException, IOException {
+    void givenSimpleEnqueuedJob_whenPolled_thenJobGoesInProgressThenDone() throws SQLException, IOException, InterruptedException {
+        CountDownLatch jobIsInProgress = new CountDownLatch(1);
+        CountDownLatch inProgressStatusAsserted = new CountDownLatch(1);
         Handler handler = s -> {
+            jobIsInProgress.countDown();
+            log.info("hello {}", s);
             try {
-                Thread.sleep(Duration.ofSeconds(3));
+                inProgressStatusAsserted.await(1, TimeUnit.SECONDS);
             } catch (InterruptedException e) {
                 throw new RuntimeException(e);
             }
-            log.info("hello {}", s);
         };
         Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
         worker.start();
@@ -77,19 +82,17 @@ class WorkerTest extends DatabaseTest {
                     """);
             conn.commit();
         }
-        await().atMost(Duration.ofSeconds(3))
-                .pollInterval(Duration.ofMillis(500))
-                .untilAsserted(() -> {
-                    try (Connection conn = postgreSQLContainer.createConnection("")) {
-                        try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
-                            ps.setLong(1, id);
-                            try (ResultSet rs = ps.executeQuery()) {
-                                assertThat(rs.next()).isTrue();
-                                assertThat(rs.getString("status")).isEqualTo("IN_PROGRESS");
-                            }
-                        }
-                    }
-                });
+        assertThat(jobIsInProgress.await(2, TimeUnit.SECONDS)).isTrue();
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
+                ps.setLong(1, id);
+                try (ResultSet rs = ps.executeQuery()) {
+                    assertThat(rs.next()).isTrue();
+                    assertThat(rs.getString("status")).isEqualTo("IN_PROGRESS");
+                }
+            }
+        }
+        inProgressStatusAsserted.countDown();
         await().atMost(Duration.ofSeconds(4))
                 .pollInterval(Duration.ofMillis(500))
                 .untilAsserted(() -> {
