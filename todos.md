@@ -22,3 +22,5 @@
       - [ ] mark as 'DONE' or 'FAILED' based on the execution of `handle`
       - [ ] an exception in processing one job should not affect the rest
 - [ ] Check if DatabaseTest should handle postgresql container lifecycle
+- [ ] Check the connections created by Worker::poll and if they should be any different
+- [ ] Remove unnecessary logs
