@@ -3,6 +3,7 @@ package com.hrushi.jobqueue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.sql.DataSource;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -12,10 +13,12 @@ import java.util.concurrent.TimeUnit;
 public class Worker {
     private static final Logger log = LoggerFactory.getLogger(Worker.class);
     private final Registry registry;
+    private final DataSource dataSource;
     private ScheduledExecutorService poller = null;
 
-    public Worker(List<HandlerRegistration> registrations) {
+    public Worker(List<HandlerRegistration> registrations, DataSource dataSource) {
         this.registry = new Registry(registrations);
+        this.dataSource = dataSource;
     }
 
     public void start() {
@@ -24,9 +27,7 @@ public class Worker {
         }
         ThreadFactory factory = Thread.ofPlatform().name("job-poller").daemon(true).factory();
         poller = Executors.newSingleThreadScheduledExecutor(factory);
-        Runnable poll = () -> {
-        };
-        poller.scheduleWithFixedDelay(poll, 1, 1, TimeUnit.SECONDS);
+        poller.scheduleWithFixedDelay(this::poll, 1, 1, TimeUnit.SECONDS);
     }
 
     public void stop() {
@@ -47,5 +48,9 @@ public class Worker {
         } finally {
             poller = null;
         }
+    }
+
+    private void poll() {
+
     }
 }

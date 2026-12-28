@@ -1,6 +1,8 @@
 package com.hrushi.jobqueue;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.postgresql.ds.PGSimpleDataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.testcontainers.junit.jupiter.Container;
@@ -21,13 +23,22 @@ import static org.awaitility.Awaitility.await;
 @Testcontainers
 class WorkerTest extends DatabaseTest {
     private static final Logger log = LoggerFactory.getLogger(WorkerTest.class);
+    private PGSimpleDataSource dataSource;
 
     @Container
     PostgreSQLContainer postgreSQLContainer = new PostgreSQLContainer("postgres:18");
 
+    @BeforeEach
+    void setUp() {
+        dataSource = new PGSimpleDataSource();
+        dataSource.setURL(postgreSQLContainer.getJdbcUrl());
+        dataSource.setUser(postgreSQLContainer.getUsername());
+        dataSource.setPassword(postgreSQLContainer.getPassword());
+    }
+
     @Test
     void givenWorkerNotYetStarted_whenStart_thenPollerThreadIsPresent() {
-        Worker worker = new Worker(List.of());
+        Worker worker = new Worker(List.of(), dataSource);
         worker.start();
         assertThat(Thread.getAllStackTraces().keySet())
                 .extracting(Thread::getName)
@@ -36,7 +47,7 @@ class WorkerTest extends DatabaseTest {
 
     @Test
     void givenStartedWorker_whenStop_thenPollerThreadIsAbsent() {
-        Worker worker = new Worker(List.of());
+        Worker worker = new Worker(List.of(), dataSource);
         worker.start();
         worker.stop();
         assertThat(Thread.getAllStackTraces().keySet())
@@ -54,7 +65,7 @@ class WorkerTest extends DatabaseTest {
             }
             log.info("hello {}", s);
         };
-        Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)));
+        Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
         worker.stop();
         applySchema(postgreSQLContainer);
         Jobs jobs = new Jobs();
