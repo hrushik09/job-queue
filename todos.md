@@ -11,9 +11,9 @@
   - [x] fix status in ADRs 2 and 3
   - [x] add ADRs for this branch, if any
 - [ ] Worker thread polls the table every second, processes a row and marks it done
-  - [ ] Worker owns the thread pool for polling
-  - [ ] `start` creates a thread pool with a single thread and schedules the polling task
-  - [ ] `stop` shuts down the thread pool gracefully waiting for upto 5 seconds
+  - [x] Worker owns the thread pool for polling
+  - [x] `start` creates a thread pool with a single thread and schedules the polling task
+  - [x] `stop` shuts down the thread pool gracefully waiting for upto 5 seconds
   - [ ] The polling task requires a DataSource which is provided via Worker by the client
     - [ ] It fetches 10 jobs with job types the Worker's registry has handlers for
     - [ ] process the job one by one
