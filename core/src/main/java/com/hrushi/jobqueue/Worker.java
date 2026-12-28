@@ -66,17 +66,17 @@ public class Worker {
         log.info("processing");
         for (PolledJob polledJob : polledJobs) {
             try (Connection conn = dataSource.getConnection()) {
-                if (!updateStatus(conn, "IN_PROGRESS", polledJob.id())) {
+                if (!updateStatus(conn, "PENDING", "IN_PROGRESS", polledJob.id())) {
                     continue;
                 }
                 log.info("marked in progress");
                 Handler handler = registry.handlerFor(polledJob.jobType());
                 try {
                     handler.handle(polledJob.jobPayload());
-                    updateStatus(conn, "DONE", polledJob.id());
+                    updateStatus(conn, "IN_PROGRESS", "DONE", polledJob.id());
                     log.info("marked done");
                 } catch (Exception e) {
-                    updateStatus(conn, "FAILED", polledJob.id());
+                    updateStatus(conn, "IN_PROGRESS", "FAILED", polledJob.id());
                 }
             } catch (SQLException e) {
                 log.error("error while processing job {}", polledJob.id(), e);
@@ -84,13 +84,14 @@ public class Worker {
         }
     }
 
-    private boolean updateStatus(Connection conn, String status, long id) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("update job_queue set status = ? where id = ?")) {
-            ps.setString(1, status);
+    private boolean updateStatus(Connection conn, String previousStatus, String updatedStatus, long id) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("update job_queue set status = ? where id = ? and status = ?")) {
+            ps.setString(1, updatedStatus);
             ps.setLong(2, id);
+            ps.setString(3, previousStatus);
             int rowsUpdated = ps.executeUpdate();
             if (rowsUpdated != 1) {
-                if ("IN_PROGRESS".equals(status)) {
+                if ("IN_PROGRESS".equals(updatedStatus)) {
                     log.error("expected 1 row, got {}. skipping this job for this poll", rowsUpdated);
                 } else {
                     log.error("expected 1 row, got {}. this job will be stuck in IN_PROGRESS status", rowsUpdated);
