@@ -65,7 +65,7 @@ class WorkerTest extends DatabaseTest {
             jobIsInProgress.countDown();
             log.info("hello {}", s);
             try {
-                inProgressStatusAsserted.await(1, TimeUnit.SECONDS);
+                assertThat(inProgressStatusAsserted.await(1, TimeUnit.SECONDS)).isTrue();
             } catch (InterruptedException e) {
                 throw new RuntimeException(e);
             }
