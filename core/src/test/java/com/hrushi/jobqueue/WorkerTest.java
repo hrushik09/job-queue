@@ -66,7 +66,7 @@ class WorkerTest extends DatabaseTest {
             log.info("hello {}", s);
         };
         Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
-        worker.stop();
+        worker.start();
         applySchema(postgreSQLContainer);
         Jobs jobs = new Jobs();
         long id;
@@ -103,6 +103,7 @@ class WorkerTest extends DatabaseTest {
                         }
                     }
                 });
+        worker.stop();
     }
 
     @Test

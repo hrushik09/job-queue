@@ -4,6 +4,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -51,6 +56,29 @@ public class Worker {
     }
 
     private void poll() {
-
+        List<PolledJob> polledJobs;
+        try (Connection conn = dataSource.getConnection()) {
+            try (PreparedStatement ps = conn.prepareStatement("""
+                    select id, job_type, job_payload
+                    from job_queue
+                    where status = 'PENDING' and job_type = any (?)
+                    order by id
+                    limit 10
+                    """)) {
+                ps.setArray(1, conn.createArrayOf("text", registry.registeredJobTypes()));
+                try (ResultSet rs = ps.executeQuery()) {
+                    polledJobs = new ArrayList<>();
+                    while (rs.next()) {
+                        polledJobs.add(new PolledJob(rs.getLong("id"),
+                                rs.getString("job_type"), rs.getString("job_payload")));
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            log.error("error while polling jobs, abandoning this poll attempt", e);
+            return;
+        }
     }
+
+    private record PolledJob(long id, String jobType, String jobPayload) {}
 }
