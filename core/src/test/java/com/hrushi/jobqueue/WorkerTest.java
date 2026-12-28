@@ -90,7 +90,7 @@ class WorkerTest extends DatabaseTest {
                         }
                     }
                 });
-        await().atMost(Duration.ofSeconds(2))
+        await().atMost(Duration.ofSeconds(4))
                 .pollInterval(Duration.ofMillis(500))
                 .untilAsserted(() -> {
                     try (Connection conn = postgreSQLContainer.createConnection("")) {

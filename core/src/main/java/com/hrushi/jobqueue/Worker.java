@@ -27,6 +27,7 @@ public class Worker {
     }
 
     public void start() {
+        log.info("starting worker");
         if (poller != null) {
             return;
         }
@@ -36,6 +37,7 @@ public class Worker {
     }
 
     public void stop() {
+        log.info("stopping worker");
         if (poller == null) {
             return;
         }
@@ -56,6 +58,7 @@ public class Worker {
     }
 
     private void poll() {
+        log.info("polling");
         List<PolledJob> polledJobs;
         try (Connection conn = dataSource.getConnection()) {
             try (PreparedStatement ps = conn.prepareStatement("""
@@ -78,7 +81,40 @@ public class Worker {
             log.error("error while polling jobs, abandoning this poll attempt", e);
             return;
         }
+        for (PolledJob polledJob : polledJobs) {
+            try (Connection conn = dataSource.getConnection()) {
+                try (PreparedStatement ps = conn.prepareStatement("update job_queue set status = 'IN_PROGRESS' where id = ?")) {
+                    ps.setLong(1, polledJob.id());
+                    int rowsUpdated = ps.executeUpdate();
+                    if (rowsUpdated != 1) {
+                        log.error("expected 1 row, got {}. skipping this job for this poll", rowsUpdated);
+                        continue;
+                    }
+                }
+                log.info("marked in progress");
+                Handler handler = registry.handlerFor(polledJob.jobType());
+                try {
+                    handler.handle(polledJob.jobPayload());
+                    try (PreparedStatement ps = conn.prepareStatement("update job_queue set status = 'DONE' where id = ?")) {
+                        ps.setLong(1, polledJob.id());
+                        int rowsUpdated = ps.executeUpdate();
+                        if (rowsUpdated != 1) {
+                            log.error("expected 1 row, got {}. this job will be stuck in IN_PROGRESS status", rowsUpdated);
+                        }
+                    }
+                    log.info("marked done");
+                } catch (Exception e) {
+                    try (PreparedStatement ps = conn.prepareStatement("update job_queue set status = 'FAILED' where id = ?")) {
+                        ps.setLong(1, polledJob.id());
+                        int rowsUpdated = ps.executeUpdate();
+                        if (rowsUpdated != 1) {
+                            log.error("expected 1 row, got {}. this job will be stuck in IN_PROGRESS status", rowsUpdated);
+                        }
+                    }
+                }
+            } catch (SQLException e) {
+                log.error("error while processing job {}", polledJob.id(), e);
+            }
+        }
     }
-
-    private record PolledJob(long id, String jobType, String jobPayload) {}
 }
