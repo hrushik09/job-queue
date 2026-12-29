@@ -94,7 +94,6 @@ class WorkerTest extends DatabaseTest {
         }
         inProgressStatusAsserted.countDown();
         await().atMost(Duration.ofSeconds(4))
-                .pollInterval(Duration.ofMillis(500))
                 .untilAsserted(() -> {
                     try (Connection conn = postgreSQLContainer.createConnection("")) {
                         try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
@@ -147,7 +146,6 @@ class WorkerTest extends DatabaseTest {
         }
         inProgressStatusAsserted.countDown();
         await().atMost(Duration.ofSeconds(4))
-                .pollInterval(Duration.ofMillis(500))
                 .untilAsserted(() -> {
                     try (Connection conn = postgreSQLContainer.createConnection("")) {
                         try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
@@ -163,8 +161,33 @@ class WorkerTest extends DatabaseTest {
     }
 
     @Test
-    void givenEnqueuedJobWithNoHandlers_whenPolled_thenJobIsNotClaimed() {
-        throw new AssertionError();
+    void givenEnqueuedJobWithNoHandlers_whenPolled_thenJobIsNotClaimed() throws SQLException, IOException {
+        Worker worker = new Worker(List.of(), dataSource);
+        worker.start();
+        applySchema(postgreSQLContainer);
+        Jobs jobs = new Jobs();
+        long id;
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            conn.setAutoCommit(false);
+            id = jobs.enqueue(conn, "greet", """
+                    {"name": "John Doe"}
+                    """);
+            conn.commit();
+        }
+        await().during(Duration.ofSeconds(4))
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> {
+                    try (Connection conn = postgreSQLContainer.createConnection("")) {
+                        try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
+                            ps.setLong(1, id);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                assertThat(rs.next()).isTrue();
+                                assertThat(rs.getString("status")).isEqualTo("PENDING");
+                            }
+                        }
+                    }
+                });
+        worker.stop();
     }
 
     @Test
