@@ -49,6 +49,7 @@ public class Worker {
                     log.error("job-poller pool did not terminate");
                 }
             }
+            log.info("worker stopped");
         } catch (InterruptedException e) {
             poller.shutdownNow();
             Thread.currentThread().interrupt();
