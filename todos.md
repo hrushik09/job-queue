@@ -25,5 +25,4 @@
 - [x] Check the connections created by Worker::poll and if they should be any different
 - [x] Remove unnecessary logs
 - [x] Rename job_type to type, job_payload to payload
-- [ ] Remove repeated Worker lifecycle calls in tests
 - [x] Add test helper method for enqueue
