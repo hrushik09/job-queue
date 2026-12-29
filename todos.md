@@ -24,5 +24,4 @@
 - [x] Check if DatabaseTest should handle postgresql container lifecycle
 - [ ] Check the connections created by Worker::poll and if they should be any different
 - [ ] Remove unnecessary logs
-- [ ] Check if tests should be named with underscores using @Nested instead of given-when-then
 - [x] Rename job_type to type, job_payload to payload
