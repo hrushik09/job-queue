@@ -11,3 +11,18 @@
   - [x] fix status in ADRs 2 and 3
   - [x] add ADRs for this branch, if any
 - [ ] Worker thread polls the table every second, processes a row and marks it done
+  - [x] Worker owns the thread pool for polling
+  - [x] `start` creates a thread pool with a single thread and schedules the polling task
+  - [x] `stop` shuts down the thread pool gracefully waiting for upto 5 seconds
+  - [x] The polling task requires a DataSource which is provided via Worker by the client
+    - [x] It fetches 10 jobs with job types the Worker's registry has handlers for
+    - [x] process the job one by one
+      - [x] mark it as 'PENDING'
+      - [x] fetch handler and run `handle`
+      - [x] mark as 'DONE' or 'FAILED' based on the execution of `handle`
+      - [x] an exception in processing one job should not affect the rest
+- [ ] Check if DatabaseTest should handle postgresql container lifecycle
+- [ ] Check the connections created by Worker::poll and if they should be any different
+- [ ] Remove unnecessary logs
+- [ ] Check if tests should be named with underscores using @Nested instead of given-when-then
+- [ ] Rename job_type to type, job_payload to payload
