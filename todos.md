@@ -23,7 +23,7 @@
       - [x] an exception in processing one job should not affect the rest
 - [x] Check if DatabaseTest should handle postgresql container lifecycle
 - [x] Check the connections created by Worker::poll and if they should be any different
-- [ ] Remove unnecessary logs
+- [x] Remove unnecessary logs
 - [x] Rename job_type to type, job_payload to payload
 - [ ] Remove repeated Worker lifecycle calls in tests
 - [ ] Add test helper method for enqueue
