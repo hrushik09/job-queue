@@ -27,7 +27,6 @@ public class Worker {
     }
 
     public void start() {
-        log.info("starting worker");
         if (poller != null) {
             return;
         }
@@ -37,7 +36,6 @@ public class Worker {
     }
 
     public void stop() {
-        log.info("stopping worker");
         if (poller == null) {
             return;
         }
@@ -58,23 +56,19 @@ public class Worker {
     }
 
     private void processJobs() {
-        log.info("polling");
         List<PolledJob> polledJobs = pollJobs();
         if (polledJobs.isEmpty()) {
             return;
         }
-        log.info("processing");
         for (PolledJob polledJob : polledJobs) {
             try {
                 if (!updateStatus("PENDING", "IN_PROGRESS", polledJob.id())) {
                     continue;
                 }
-                log.info("marked in progress");
                 Handler handler = registry.handlerFor(polledJob.type());
                 try {
                     handler.handle(polledJob.payload());
                     updateStatus("IN_PROGRESS", "DONE", polledJob.id());
-                    log.info("marked done");
                 } catch (Exception e) {
                     updateStatus("IN_PROGRESS", "FAILED", polledJob.id());
                 }
