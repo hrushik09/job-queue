@@ -1,7 +1,7 @@
 create table job_queue (
     id bigint generated always as identity,
     type text not null,
-    job_payload jsonb not null,
+    payload jsonb not null,
     status text not null default 'PENDING',
     created_at timestamptz not null default now(),
 

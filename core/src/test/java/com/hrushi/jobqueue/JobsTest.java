@@ -36,14 +36,14 @@ class JobsTest extends DatabaseTest {
             conn.commit();
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {
-            try (PreparedStatement ps = conn.prepareStatement("select type, job_payload::text from job_queue where id = ?")) {
+            try (PreparedStatement ps = conn.prepareStatement("select type, payload::text from job_queue where id = ?")) {
                 ps.setLong(1, id);
                 try (ResultSet rs = ps.executeQuery()) {
                     assertThat(rs.next()).isTrue();
                     assertThat(rs.getString("type")).isEqualTo("enqueued");
                     JSONAssert.assertEquals("""
                             {"name": "John Doe"}
-                            """, rs.getString("job_payload"), true);
+                            """, rs.getString("payload"), true);
                     assertThat(rs.next()).isFalse();
                 }
             }
@@ -63,7 +63,7 @@ class JobsTest extends DatabaseTest {
             conn.rollback();
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {
-            try (PreparedStatement ps = conn.prepareStatement("select type, job_payload::text from job_queue where id = ?")) {
+            try (PreparedStatement ps = conn.prepareStatement("select type, payload::text from job_queue where id = ?")) {
                 ps.setLong(1, id);
                 try (ResultSet rs = ps.executeQuery()) {
                     assertThat(rs.next()).isFalse();
