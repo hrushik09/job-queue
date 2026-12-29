@@ -176,9 +176,7 @@ class WorkerTest extends SchemaApplied {
         Jobs jobs = new Jobs();
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             conn.setAutoCommit(false);
-            jobs.enqueue(conn, "greet", """
-                    {"name": "John Doe"}
-                    """);
+            jobs.enqueue(conn, "dummy", "{}");
             conn.rollback();
         }
         await().during(Duration.ofSeconds(4))

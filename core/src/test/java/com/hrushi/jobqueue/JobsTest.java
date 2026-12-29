@@ -40,9 +40,7 @@ class JobsTest extends SchemaApplied {
         long id;
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             conn.setAutoCommit(false);
-            id = new Jobs().enqueue(conn, "rolledback", """
-                    {"value": "dummy"}
-                    """);
+            id = new Jobs().enqueue(conn, "dummy", "{}");
             conn.rollback();
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {
@@ -59,9 +57,7 @@ class JobsTest extends SchemaApplied {
     void givenConnectionWithAutoCommitOn_whenJobEnqueued_thenThrows() throws SQLException {
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             conn.setAutoCommit(true);
-            assertThatThrownBy(() -> new Jobs().enqueue(conn, "reject", """
-                    {"value": "dummy"}
-                    """))
+            assertThatThrownBy(() -> new Jobs().enqueue(conn, "dummy", "{}"))
                     .isInstanceOf(AutoCommitConnectionRejectedException.class)
                     .hasMessage("connection is rejected because is has auto-commit on");
         }
