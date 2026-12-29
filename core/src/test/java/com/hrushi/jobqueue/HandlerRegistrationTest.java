@@ -8,10 +8,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class HandlerRegistrationTest {
     @Test
-    void givenNullJobType_whenCreatingHandlerRegistration_thenThrows() {
+    void givenNullType_whenCreatingHandlerRegistration_thenThrows() {
         assertThatThrownBy(() -> new HandlerRegistration(null, _ -> {}))
                 .isInstanceOf(NullPointerException.class)
-                .hasMessage("jobType must not be null");
+                .hasMessage("type must not be null");
     }
 
     @Test
@@ -23,10 +23,10 @@ class HandlerRegistrationTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, 37})
-    void givenJobTypeLengthOutsideRange_whenCreatingHandlerRegistration_thenThrows(int length) {
-        String jobType = "a".repeat(length);
-        assertThatThrownBy(() -> new HandlerRegistration(jobType, _ -> {}))
+    void givenTypeLengthOutsideRange_whenCreatingHandlerRegistration_thenThrows(int length) {
+        String type = "a".repeat(length);
+        assertThatThrownBy(() -> new HandlerRegistration(type, _ -> {}))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("jobType length must be [1, 36]");
+                .hasMessage("type length must be [1, 36]");
     }
 }

@@ -36,11 +36,11 @@ class JobsTest extends DatabaseTest {
             conn.commit();
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {
-            try (PreparedStatement ps = conn.prepareStatement("select job_type, job_payload::text from job_queue where id = ?")) {
+            try (PreparedStatement ps = conn.prepareStatement("select type, job_payload::text from job_queue where id = ?")) {
                 ps.setLong(1, id);
                 try (ResultSet rs = ps.executeQuery()) {
                     assertThat(rs.next()).isTrue();
-                    assertThat(rs.getString("job_type")).isEqualTo("enqueued");
+                    assertThat(rs.getString("type")).isEqualTo("enqueued");
                     JSONAssert.assertEquals("""
                             {"name": "John Doe"}
                             """, rs.getString("job_payload"), true);
@@ -63,7 +63,7 @@ class JobsTest extends DatabaseTest {
             conn.rollback();
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {
-            try (PreparedStatement ps = conn.prepareStatement("select job_type, job_payload::text from job_queue where id = ?")) {
+            try (PreparedStatement ps = conn.prepareStatement("select type, job_payload::text from job_queue where id = ?")) {
                 ps.setLong(1, id);
                 try (ResultSet rs = ps.executeQuery()) {
                     assertThat(rs.next()).isFalse();
@@ -88,14 +88,14 @@ class JobsTest extends DatabaseTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, 37})
-    void givenJobTypeLengthOutsideRange_whenEnqueued_thenThrows(int length) throws SQLException, IOException {
+    void givenTypeLengthOutsideRange_whenEnqueued_thenThrows(int length) throws SQLException, IOException {
         applySchema(postgreSQLContainer);
         Jobs jobs = new Jobs();
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             conn.setAutoCommit(false);
             assertThatThrownBy(() -> jobs.enqueue(conn, "a".repeat(length), "{}"))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessage("jobType length must be [1, 36]");
+                    .hasMessage("type length must be [1, 36]");
         }
     }
 }

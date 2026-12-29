@@ -13,7 +13,7 @@ class RegistryTest {
     private static final Logger log = LoggerFactory.getLogger(RegistryTest.class);
 
     @Test
-    void givenHandlerRegistrations_whenRegistryIsCreated_thenHandlerCanBeFetchedForJobType() {
+    void givenHandlerRegistrations_whenRegistryIsCreated_thenHandlerCanBeFetchedForType() {
         Handler emptyHandler = _ -> {};
         Handler logHandler = s -> log.info("test {}", s);
         Handler throwHandler = s -> {
@@ -29,29 +29,29 @@ class RegistryTest {
     }
 
     @Test
-    void givenDuplicateJobTypes_whenCreatingRegistry_thenThrows() {
+    void givenDuplicateTypes_whenCreatingRegistry_thenThrows() {
         Handler emptyHandler = _ -> {};
         Handler logHandler = s -> log.info("dummy {}", s);
         assertThatThrownBy(() -> new Registry(List.of(
                 new HandlerRegistration("empty", emptyHandler),
                 new HandlerRegistration("empty", logHandler))))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("jobType 'empty' is present more than once");
+                .hasMessage("type 'empty' is present more than once");
     }
 
     @Test
-    void givenNullJobType_whenHandlerForIsCalled_thenThrows() {
+    void givenNullType_whenHandlerForIsCalled_thenThrows() {
         Registry registry = new Registry(List.of());
         assertThatThrownBy(() -> registry.handlerFor(null))
                 .isInstanceOf(NullPointerException.class)
-                .hasMessage("jobType must not be null");
+                .hasMessage("type must not be null");
     }
 
     @Test
-    void givenNoHandlerForJobType_whenHandlerForIsCalled_thenThrows() {
+    void givenNoHandlerForType_whenHandlerForIsCalled_thenThrows() {
         Registry registry = new Registry(List.of());
         assertThatThrownBy(() -> registry.handlerFor("missing"))
                 .isInstanceOf(HandlerNotFoundException.class)
-                .hasMessage("no handler found for jobType 'missing'");
+                .hasMessage("no handler found for type 'missing'");
     }
 }

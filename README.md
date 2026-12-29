@@ -8,6 +8,6 @@ A client first registers handlers for the job and then enqueues the jobs. A back
 
 ## Schema
 
-Client will provide a string `job_type` (length between 1 and 36) and a string `job_payload` (this will be stored as `jsonb`).
+Client will provide a string `type` (length between 1 and 36) and a string `job_payload` (this will be stored as `jsonb`).
 
 The job will have status of 'PENDING' on creation.

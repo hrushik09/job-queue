@@ -70,7 +70,7 @@ public class Worker {
                     continue;
                 }
                 log.info("marked in progress");
-                Handler handler = registry.handlerFor(polledJob.jobType());
+                Handler handler = registry.handlerFor(polledJob.type());
                 try {
                     handler.handle(polledJob.jobPayload());
                     updateStatus(conn, "IN_PROGRESS", "DONE", polledJob.id());
@@ -105,19 +105,19 @@ public class Worker {
     private List<PolledJob> pollJobs() {
         try (Connection conn = dataSource.getConnection()) {
             String sql = """
-                    select id, job_type, job_payload
+                    select id, type, job_payload
                     from job_queue
-                    where status = 'PENDING' and job_type = any (?)
+                    where status = 'PENDING' and type = any (?)
                     order by id
                     limit 10
                     """;
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setArray(1, conn.createArrayOf("text", registry.registeredJobTypes()));
+                ps.setArray(1, conn.createArrayOf("text", registry.registeredTypes()));
                 try (ResultSet rs = ps.executeQuery()) {
                     List<PolledJob> polledJobs = new ArrayList<>();
                     while (rs.next()) {
                         polledJobs.add(new PolledJob(rs.getLong("id"),
-                                rs.getString("job_type"), rs.getString("job_payload")));
+                                rs.getString("type"), rs.getString("job_payload")));
                     }
                     return polledJobs;
                 }

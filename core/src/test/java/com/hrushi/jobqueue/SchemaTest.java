@@ -53,14 +53,14 @@ class SchemaTest extends DatabaseTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, 37})
-    void givenJobTypeLengthOutsideRange_whenInserted_thenRejected(int length) throws IOException, SQLException {
+    void givenTypeLengthOutsideRange_whenInserted_thenRejected(int length) throws IOException, SQLException {
         applySchema(postgreSQLContainer);
         try (Connection conn = postgreSQLContainer.createConnection("")) {
-            try (PreparedStatement ps = conn.prepareStatement("insert into job_queue (job_type, job_payload) values (?, '{}'::jsonb)")) {
+            try (PreparedStatement ps = conn.prepareStatement("insert into job_queue (type, job_payload) values (?, '{}'::jsonb)")) {
                 ps.setString(1, "a".repeat(length));
                 assertThatThrownBy(ps::executeUpdate)
                         .isInstanceOf(SQLException.class)
-                        .hasMessageContaining("ck_job_queue_job_type_range");
+                        .hasMessageContaining("ck_job_queue_type_range");
             }
         }
     }
@@ -71,7 +71,7 @@ class SchemaTest extends DatabaseTest {
         long id;
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (Statement st = conn.createStatement()) {
-                try (ResultSet rs = st.executeQuery("insert into job_queue (job_type, job_payload) values ('test', '{}'::jsonb) returning id")) {
+                try (ResultSet rs = st.executeQuery("insert into job_queue (type, job_payload) values ('test', '{}'::jsonb) returning id")) {
                     assertThat(rs.next()).isTrue();
                     id = rs.getLong(1);
                 }
