@@ -57,11 +57,9 @@ class WorkerTest extends SchemaApplied {
                 throw new RuntimeException(e);
             }
         };
-        Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
+        Worker worker = new Worker(List.of(new HandlerRegistration("dummy", handler)), dataSource);
         worker.start();
-        long id = enqueue("greet", """
-                    {"name": "John Doe"}
-                    """);
+        long id = enqueue("dummy", "{}");
         assertThat(jobIsInProgress.await(2, TimeUnit.SECONDS)).isTrue();
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
@@ -92,11 +90,9 @@ class WorkerTest extends SchemaApplied {
     void givenSimpleEnqueuedJob_whenPolled_thenJobHandlerActuallyRuns() throws SQLException {
         AtomicInteger handlerRan = new AtomicInteger(0);
         Handler handler = _ -> handlerRan.incrementAndGet();
-        Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
+        Worker worker = new Worker(List.of(new HandlerRegistration("run", handler)), dataSource);
         worker.start();
-        enqueue("greet", """
-                    {"name": "John Doe"}
-                    """);
+        enqueue("run", "{}");
         await().atMost(Duration.ofSeconds(2))
                 .untilAsserted(() -> assertThat(handlerRan.get()).isEqualTo(1));
         worker.stop();
@@ -115,11 +111,9 @@ class WorkerTest extends SchemaApplied {
             }
             throw new RuntimeException("deliberate throw");
         };
-        Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
+        Worker worker = new Worker(List.of(new HandlerRegistration("dummy", handler)), dataSource);
         worker.start();
-        long id = enqueue("greet", """
-                    {"name": "John Doe"}
-                    """);
+        long id = enqueue("dummy", "{}");
         assertThat(jobIsInProgress.await(2, TimeUnit.SECONDS)).isTrue();
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
@@ -150,9 +144,7 @@ class WorkerTest extends SchemaApplied {
     void givenEnqueuedJobWithNoHandlers_whenPolled_thenJobIsNotClaimed() throws SQLException {
         Worker worker = new Worker(List.of(), dataSource);
         worker.start();
-        long id = enqueue("greet", """
-                    {"name": "John Doe"}
-                    """);
+        long id = enqueue("dummy", "{}");
         await().during(Duration.ofSeconds(4))
                 .atMost(Duration.ofSeconds(5))
                 .untilAsserted(() -> {
@@ -197,11 +189,9 @@ class WorkerTest extends SchemaApplied {
     @Test
     void givenEnqueuedJob_whenExecutedOnce_thenIsNotClaimedAgain() throws SQLException {
         Handler handler = _ -> {};
-        Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
+        Worker worker = new Worker(List.of(new HandlerRegistration("dummy", handler)), dataSource);
         worker.start();
-        long id = enqueue("greet", """
-                    {"name": "John Doe"}
-                    """);
+        long id = enqueue("dummy", "{}");
         await().atMost(Duration.ofSeconds(2))
                 .untilAsserted(() -> {
                     try (Connection conn = postgreSQLContainer.createConnection("")) {
@@ -238,12 +228,8 @@ class WorkerTest extends SchemaApplied {
         Handler normalHandler = _ -> {};
         Worker worker = new Worker(List.of(new HandlerRegistration("throw", throwingHandler), new HandlerRegistration("normal", normalHandler)), dataSource);
         worker.start();
-        long idForThrow = enqueue("throw", """
-                    {"name": "John Doe"}
-                    """);
-        long idForNormal = enqueue("normal", """
-                    {"name": "Jane Doe"}
-                    """);
+        long idForThrow = enqueue("throw", "{}");
+        long idForNormal = enqueue("normal", "{}");
         await().atMost(Duration.ofSeconds(2))
                 .untilAsserted(() -> {
                     try (Connection conn = postgreSQLContainer.createConnection("")) {
