@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -94,6 +95,25 @@ class WorkerTest extends SchemaApplied {
                         }
                     }
                 });
+        worker.stop();
+    }
+
+    @Test
+    void givenSimpleEnqueuedJob_whenPolled_thenJobHandlerActuallyRuns() throws SQLException {
+        AtomicInteger handlerRan = new AtomicInteger(0);
+        Handler handler = _ -> handlerRan.incrementAndGet();
+        Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
+        worker.start();
+        Jobs jobs = new Jobs();
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            conn.setAutoCommit(false);
+            jobs.enqueue(conn, "greet", """
+                    {"name": "John Doe"}
+                    """);
+            conn.commit();
+        }
+        await().atMost(Duration.ofSeconds(2))
+                .untilAsserted(() -> assertThat(handlerRan.get()).isEqualTo(1));
         worker.stop();
     }
 
