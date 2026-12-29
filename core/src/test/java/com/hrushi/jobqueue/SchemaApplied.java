@@ -25,4 +25,14 @@ abstract class SchemaApplied extends Database {
             }
         }
     }
+
+    protected long enqueue(String type, String payload) throws SQLException {
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            conn.setAutoCommit(false);
+            Jobs jobs = new Jobs();
+            long id = jobs.enqueue(conn, type, payload);
+            conn.commit();
+            return id;
+        }
+    }
 }

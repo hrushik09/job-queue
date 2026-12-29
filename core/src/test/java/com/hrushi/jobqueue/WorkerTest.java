@@ -59,15 +59,9 @@ class WorkerTest extends SchemaApplied {
         };
         Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
         worker.start();
-        Jobs jobs = new Jobs();
-        long id;
-        try (Connection conn = postgreSQLContainer.createConnection("")) {
-            conn.setAutoCommit(false);
-            id = jobs.enqueue(conn, "greet", """
+        long id = enqueue("greet", """
                     {"name": "John Doe"}
                     """);
-            conn.commit();
-        }
         assertThat(jobIsInProgress.await(2, TimeUnit.SECONDS)).isTrue();
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
@@ -100,14 +94,9 @@ class WorkerTest extends SchemaApplied {
         Handler handler = _ -> handlerRan.incrementAndGet();
         Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
         worker.start();
-        Jobs jobs = new Jobs();
-        try (Connection conn = postgreSQLContainer.createConnection("")) {
-            conn.setAutoCommit(false);
-            jobs.enqueue(conn, "greet", """
+        enqueue("greet", """
                     {"name": "John Doe"}
                     """);
-            conn.commit();
-        }
         await().atMost(Duration.ofSeconds(2))
                 .untilAsserted(() -> assertThat(handlerRan.get()).isEqualTo(1));
         worker.stop();
@@ -128,15 +117,9 @@ class WorkerTest extends SchemaApplied {
         };
         Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
         worker.start();
-        Jobs jobs = new Jobs();
-        long id;
-        try (Connection conn = postgreSQLContainer.createConnection("")) {
-            conn.setAutoCommit(false);
-            id = jobs.enqueue(conn, "greet", """
+        long id = enqueue("greet", """
                     {"name": "John Doe"}
                     """);
-            conn.commit();
-        }
         assertThat(jobIsInProgress.await(2, TimeUnit.SECONDS)).isTrue();
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
@@ -167,15 +150,9 @@ class WorkerTest extends SchemaApplied {
     void givenEnqueuedJobWithNoHandlers_whenPolled_thenJobIsNotClaimed() throws SQLException {
         Worker worker = new Worker(List.of(), dataSource);
         worker.start();
-        Jobs jobs = new Jobs();
-        long id;
-        try (Connection conn = postgreSQLContainer.createConnection("")) {
-            conn.setAutoCommit(false);
-            id = jobs.enqueue(conn, "greet", """
+        long id = enqueue("greet", """
                     {"name": "John Doe"}
                     """);
-            conn.commit();
-        }
         await().during(Duration.ofSeconds(4))
                 .atMost(Duration.ofSeconds(5))
                 .untilAsserted(() -> {
@@ -224,15 +201,9 @@ class WorkerTest extends SchemaApplied {
         Handler handler = _ -> {};
         Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
         worker.start();
-        Jobs jobs = new Jobs();
-        long id;
-        try (Connection conn = postgreSQLContainer.createConnection("")) {
-            conn.setAutoCommit(false);
-            id = jobs.enqueue(conn, "greet", """
+        long id = enqueue("greet", """
                     {"name": "John Doe"}
                     """);
-            conn.commit();
-        }
         await().atMost(Duration.ofSeconds(2))
                 .untilAsserted(() -> {
                     try (Connection conn = postgreSQLContainer.createConnection("")) {
@@ -269,23 +240,12 @@ class WorkerTest extends SchemaApplied {
         Handler normalHandler = _ -> {};
         Worker worker = new Worker(List.of(new HandlerRegistration("throw", throwingHandler), new HandlerRegistration("normal", normalHandler)), dataSource);
         worker.start();
-        Jobs jobs = new Jobs();
-        long idForThrow;
-        try (Connection conn = postgreSQLContainer.createConnection("")) {
-            conn.setAutoCommit(false);
-            idForThrow = jobs.enqueue(conn, "throw", """
+        long idForThrow = enqueue("throw", """
                     {"name": "John Doe"}
                     """);
-            conn.commit();
-        }
-        long idForNormal;
-        try (Connection conn = postgreSQLContainer.createConnection("")) {
-            conn.setAutoCommit(false);
-            idForNormal = jobs.enqueue(conn, "normal", """
+        long idForNormal = enqueue("normal", """
                     {"name": "Jane Doe"}
                     """);
-            conn.commit();
-        }
         await().atMost(Duration.ofSeconds(2))
                 .untilAsserted(() -> {
                     try (Connection conn = postgreSQLContainer.createConnection("")) {

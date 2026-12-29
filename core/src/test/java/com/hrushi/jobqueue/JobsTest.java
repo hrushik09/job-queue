@@ -17,14 +17,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class JobsTest extends SchemaApplied {
     @Test
     void givenJobEnqueuedForTransactionInProgress_whenTransactionCommitted_thenJobIsCommittedToo() throws SQLException, JSONException {
-        long id;
-        try (Connection conn = postgreSQLContainer.createConnection("")) {
-            conn.setAutoCommit(false);
-            id = new Jobs().enqueue(conn, "enqueued", """
-                    {"name": "John Doe"}
-                    """);
-            conn.commit();
-        }
+        long id = enqueue("enqueued", """
+                {"name": "John Doe"}
+                """);
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (PreparedStatement ps = conn.prepareStatement("select type, payload::text from job_queue where id = ?")) {
                 ps.setLong(1, id);
