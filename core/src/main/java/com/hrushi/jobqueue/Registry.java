@@ -12,25 +12,25 @@ class Registry {
     Registry(List<HandlerRegistration> registrations) {
         Map<String, Handler> handlers = new HashMap<>();
         for (HandlerRegistration registration : registrations) {
-            Handler previousHandler = handlers.putIfAbsent(registration.jobType(), registration.handler());
+            Handler previousHandler = handlers.putIfAbsent(registration.type(), registration.handler());
             if (previousHandler != null) {
-                throw new IllegalArgumentException("jobType '" + registration.jobType() + "' is present more than once");
+                throw new IllegalArgumentException("type '" + registration.type() + "' is present more than once");
             }
         }
         this.map = Map.copyOf(handlers);
         this.jobsTypes = handlers.keySet().toArray(String[]::new);
     }
 
-    Handler handlerFor(String jobType) {
-        Objects.requireNonNull(jobType, "jobType must not be null");
-        Handler handler = map.get(jobType);
+    Handler handlerFor(String type) {
+        Objects.requireNonNull(type, "type must not be null");
+        Handler handler = map.get(type);
         if (handler == null) {
-            throw new HandlerNotFoundException(jobType);
+            throw new HandlerNotFoundException(type);
         }
         return handler;
     }
 
-    String[] registeredJobTypes() {
+    String[] registeredTypes() {
         return jobsTypes;
     }
 }

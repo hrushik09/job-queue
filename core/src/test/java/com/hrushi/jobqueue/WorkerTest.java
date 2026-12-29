@@ -5,11 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import java.io.IOException;
 import java.sql.*;
 import java.time.Duration;
 import java.util.List;
@@ -19,13 +15,9 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-@Testcontainers
-class WorkerTest extends DatabaseTest {
+class WorkerTest extends SchemaApplied {
     private static final Logger log = LoggerFactory.getLogger(WorkerTest.class);
     private PGSimpleDataSource dataSource;
-
-    @Container
-    PostgreSQLContainer postgreSQLContainer = new PostgreSQLContainer("postgres:18");
 
     @BeforeEach
     void setUp() {
@@ -56,8 +48,7 @@ class WorkerTest extends DatabaseTest {
     }
 
     @Test
-    void givenSimpleEnqueuedJob_whenPolled_thenJobGoesInProgressThenDone() throws SQLException, IOException, InterruptedException {
-        applySchema(postgreSQLContainer);
+    void givenSimpleEnqueuedJob_whenPolled_thenJobGoesInProgressThenDone() throws SQLException, InterruptedException {
         CountDownLatch jobIsInProgress = new CountDownLatch(1);
         CountDownLatch inProgressStatusAsserted = new CountDownLatch(1);
         Handler handler = s -> {
@@ -107,8 +98,7 @@ class WorkerTest extends DatabaseTest {
     }
 
     @Test
-    void givenEnqueuedJobThatThrows_whenPolled_thenJobGoesInProgressThenFailed() throws SQLException, IOException, InterruptedException {
-        applySchema(postgreSQLContainer);
+    void givenEnqueuedJobThatThrows_whenPolled_thenJobGoesInProgressThenFailed() throws SQLException, InterruptedException {
         CountDownLatch jobIsInProgress = new CountDownLatch(1);
         CountDownLatch inProgressStatusAsserted = new CountDownLatch(1);
         Handler handler = s -> {
@@ -159,8 +149,7 @@ class WorkerTest extends DatabaseTest {
     }
 
     @Test
-    void givenEnqueuedJobWithNoHandlers_whenPolled_thenJobIsNotClaimed() throws SQLException, IOException {
-        applySchema(postgreSQLContainer);
+    void givenEnqueuedJobWithNoHandlers_whenPolled_thenJobIsNotClaimed() throws SQLException {
         Worker worker = new Worker(List.of(), dataSource);
         worker.start();
         Jobs jobs = new Jobs();
@@ -189,8 +178,7 @@ class WorkerTest extends DatabaseTest {
     }
 
     @Test
-    void givenJobEnqueuedInRolledBackTransaction_whenPolled_thenIsNotClaimed() throws SQLException, IOException {
-        applySchema(postgreSQLContainer);
+    void givenJobEnqueuedInRolledBackTransaction_whenPolled_thenIsNotClaimed() throws SQLException {
         Worker worker = new Worker(List.of(), dataSource);
         worker.start();
         Jobs jobs = new Jobs();
@@ -217,8 +205,7 @@ class WorkerTest extends DatabaseTest {
     }
 
     @Test
-    void givenEnqueuedJob_whenExecutedOnce_thenIsNotClaimedAgain() throws SQLException, IOException {
-        applySchema(postgreSQLContainer);
+    void givenEnqueuedJob_whenExecutedOnce_thenIsNotClaimedAgain() throws SQLException {
         Handler handler = s -> log.info("hello {}", s);
         Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
         worker.start();
@@ -260,8 +247,7 @@ class WorkerTest extends DatabaseTest {
     }
 
     @Test
-    void givenEnqueuedJobThatThrows_whenPolled_thenOtherJobsAreNotAffected() throws SQLException, IOException {
-        applySchema(postgreSQLContainer);
+    void givenEnqueuedJobThatThrows_whenPolled_thenOtherJobsAreNotAffected() throws SQLException {
         Handler throwingHandler = s -> {
             log.info("deliberate throw {}", s);
             throw new RuntimeException("deliberate throw");

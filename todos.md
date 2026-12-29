@@ -21,8 +21,7 @@
       - [x] fetch handler and run `handle`
       - [x] mark as 'DONE' or 'FAILED' based on the execution of `handle`
       - [x] an exception in processing one job should not affect the rest
-- [ ] Check if DatabaseTest should handle postgresql container lifecycle
+- [x] Check if DatabaseTest should handle postgresql container lifecycle
 - [ ] Check the connections created by Worker::poll and if they should be any different
 - [ ] Remove unnecessary logs
-- [ ] Check if tests should be named with underscores using @Nested instead of given-when-then
-- [ ] Rename job_type to type, job_payload to payload
+- [x] Rename job_type to type, job_payload to payload
