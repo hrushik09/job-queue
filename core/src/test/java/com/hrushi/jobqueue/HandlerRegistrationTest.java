@@ -24,8 +24,7 @@ class HandlerRegistrationTest {
     @ParameterizedTest
     @ValueSource(ints = {0, 37})
     void givenTypeLengthOutsideRange_whenCreatingHandlerRegistration_thenThrows(int length) {
-        String type = "a".repeat(length);
-        assertThatThrownBy(() -> new HandlerRegistration(type, _ -> {}))
+        assertThatThrownBy(() -> new HandlerRegistration("a".repeat(length), _ -> {}))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("type length must be [1, 36]");
     }
