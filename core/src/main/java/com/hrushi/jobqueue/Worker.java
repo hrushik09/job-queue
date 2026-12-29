@@ -14,12 +14,14 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class Worker {
     private static final Logger log = LoggerFactory.getLogger(Worker.class);
     private final Registry registry;
     private final DataSource dataSource;
     private ScheduledExecutorService poller = null;
+    private final AtomicInteger pollCount = new AtomicInteger(0);
 
     public Worker(List<HandlerRegistration> registrations, DataSource dataSource) {
         this.registry = new Registry(registrations);
@@ -59,7 +61,7 @@ public class Worker {
     }
 
     private void processJobs() {
-        log.info("polling");
+        log.info("polling {}", pollCount.incrementAndGet());
         List<PolledJob> polledJobs = pollJobs();
         if (polledJobs.isEmpty()) {
             return;
