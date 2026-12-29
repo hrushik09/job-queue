@@ -17,15 +17,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class JobsTest extends SchemaApplied {
     @Test
     void givenJobEnqueuedForTransactionInProgress_whenTransactionCommitted_thenJobIsCommittedToo() throws SQLException, JSONException {
-        Jobs jobs = new Jobs();
-        long id;
-        try (Connection conn = postgreSQLContainer.createConnection("")) {
-            conn.setAutoCommit(false);
-            id = jobs.enqueue(conn, "enqueued", """
-                    {"name": "John Doe"}
-                    """);
-            conn.commit();
-        }
+        long id = enqueue("enqueued", """
+                {"name": "John Doe"}
+                """);
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (PreparedStatement ps = conn.prepareStatement("select type, payload::text from job_queue where id = ?")) {
                 ps.setLong(1, id);
@@ -43,13 +37,10 @@ class JobsTest extends SchemaApplied {
 
     @Test
     void givenJobEnqueuedForTransactionInProgress_whenTransactionIsRolledBack_thenJobIsRolledBackToo() throws SQLException {
-        Jobs jobs = new Jobs();
         long id;
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             conn.setAutoCommit(false);
-            id = jobs.enqueue(conn, "rolledback", """
-                    {"value": "dummy"}
-                    """);
+            id = new Jobs().enqueue(conn, "dummy", "{}");
             conn.rollback();
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {
@@ -64,12 +55,9 @@ class JobsTest extends SchemaApplied {
 
     @Test
     void givenConnectionWithAutoCommitOn_whenJobEnqueued_thenThrows() throws SQLException {
-        Jobs jobs = new Jobs();
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             conn.setAutoCommit(true);
-            assertThatThrownBy(() -> jobs.enqueue(conn, "reject", """
-                    {"value": "dummy"}
-                    """))
+            assertThatThrownBy(() -> new Jobs().enqueue(conn, "dummy", "{}"))
                     .isInstanceOf(AutoCommitConnectionRejectedException.class)
                     .hasMessage("connection is rejected because is has auto-commit on");
         }
@@ -78,10 +66,9 @@ class JobsTest extends SchemaApplied {
     @ParameterizedTest
     @ValueSource(ints = {0, 37})
     void givenTypeLengthOutsideRange_whenEnqueued_thenThrows(int length) throws SQLException {
-        Jobs jobs = new Jobs();
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             conn.setAutoCommit(false);
-            assertThatThrownBy(() -> jobs.enqueue(conn, "a".repeat(length), "{}"))
+            assertThatThrownBy(() -> new Jobs().enqueue(conn, "a".repeat(length), "{}"))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessage("type length must be [1, 36]");
         }

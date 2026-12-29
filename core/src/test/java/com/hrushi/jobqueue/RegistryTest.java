@@ -1,8 +1,6 @@
 package com.hrushi.jobqueue;
 
 import org.junit.jupiter.api.Test;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
@@ -10,28 +8,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class RegistryTest {
-    private static final Logger log = LoggerFactory.getLogger(RegistryTest.class);
-
     @Test
     void givenHandlerRegistrations_whenRegistryIsCreated_thenHandlerCanBeFetchedForType() {
         Handler emptyHandler = _ -> {};
-        Handler logHandler = s -> log.info("test {}", s);
-        Handler throwHandler = s -> {
-            throw new RuntimeException("dummy throw: " + s);
-        };
+        Handler logHandler = _ -> {};
+        Handler throwHandler = _ -> {};
         Registry registry = new Registry(List.of(
                 new HandlerRegistration("empty", emptyHandler),
                 new HandlerRegistration("log", logHandler),
                 new HandlerRegistration("throw", throwHandler)));
-        assertThat(registry.handlerFor("empty")).isEqualTo(emptyHandler);
-        assertThat(registry.handlerFor("log")).isEqualTo(logHandler);
-        assertThat(registry.handlerFor("throw")).isEqualTo(throwHandler);
+        assertThat(registry.handlerFor("empty")).isSameAs(emptyHandler);
+        assertThat(registry.handlerFor("log")).isSameAs(logHandler);
+        assertThat(registry.handlerFor("throw")).isSameAs(throwHandler);
     }
 
     @Test
     void givenDuplicateTypes_whenCreatingRegistry_thenThrows() {
         Handler emptyHandler = _ -> {};
-        Handler logHandler = s -> log.info("dummy {}", s);
+        Handler logHandler = _ -> {};
         assertThatThrownBy(() -> new Registry(List.of(
                 new HandlerRegistration("empty", emptyHandler),
                 new HandlerRegistration("empty", logHandler))))

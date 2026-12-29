@@ -17,6 +17,7 @@ class SchemaApplicationTest extends Database {
     void givenSchema_whenApplied_thenTableExists() throws IOException, SQLException {
         String sql;
         try (InputStream in = getClass().getResourceAsStream("/schema.sql")) {
+            assertThat(in).isNotNull();
             sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {

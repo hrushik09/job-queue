@@ -27,7 +27,6 @@ public class Worker {
     }
 
     public void start() {
-        log.info("starting worker");
         if (poller != null) {
             return;
         }
@@ -37,7 +36,6 @@ public class Worker {
     }
 
     public void stop() {
-        log.info("stopping worker");
         if (poller == null) {
             return;
         }
@@ -58,25 +56,21 @@ public class Worker {
     }
 
     private void processJobs() {
-        log.info("polling");
         List<PolledJob> polledJobs = pollJobs();
         if (polledJobs.isEmpty()) {
             return;
         }
-        log.info("processing");
         for (PolledJob polledJob : polledJobs) {
-            try (Connection conn = dataSource.getConnection()) {
-                if (!updateStatus(conn, "PENDING", "IN_PROGRESS", polledJob.id())) {
+            try {
+                if (!updateStatus("PENDING", "IN_PROGRESS", polledJob.id())) {
                     continue;
                 }
-                log.info("marked in progress");
                 Handler handler = registry.handlerFor(polledJob.type());
                 try {
                     handler.handle(polledJob.payload());
-                    updateStatus(conn, "IN_PROGRESS", "DONE", polledJob.id());
-                    log.info("marked done");
+                    updateStatus("IN_PROGRESS", "DONE", polledJob.id());
                 } catch (Exception e) {
-                    updateStatus(conn, "IN_PROGRESS", "FAILED", polledJob.id());
+                    updateStatus("IN_PROGRESS", "FAILED", polledJob.id());
                 }
             } catch (SQLException e) {
                 log.error("error while processing job {}", polledJob.id(), e);
@@ -84,21 +78,23 @@ public class Worker {
         }
     }
 
-    private boolean updateStatus(Connection conn, String previousStatus, String updatedStatus, long id) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("update job_queue set status = ? where id = ? and status = ?")) {
-            ps.setString(1, updatedStatus);
-            ps.setLong(2, id);
-            ps.setString(3, previousStatus);
-            int rowsUpdated = ps.executeUpdate();
-            if (rowsUpdated != 1) {
-                if ("IN_PROGRESS".equals(updatedStatus)) {
-                    log.error("expected 1 row, got {}. skipping this job for this poll", rowsUpdated);
-                } else {
-                    log.error("expected 1 row, got {}. this job will be stuck in IN_PROGRESS status", rowsUpdated);
+    private boolean updateStatus(String previousStatus, String updatedStatus, long id) throws SQLException {
+        try (Connection conn = dataSource.getConnection()) {
+            try (PreparedStatement ps = conn.prepareStatement("update job_queue set status = ? where id = ? and status = ?")) {
+                ps.setString(1, updatedStatus);
+                ps.setLong(2, id);
+                ps.setString(3, previousStatus);
+                int rowsUpdated = ps.executeUpdate();
+                if (rowsUpdated != 1) {
+                    if ("IN_PROGRESS".equals(updatedStatus)) {
+                        log.error("expected 1 row, got {}. skipping this job for this poll", rowsUpdated);
+                    } else {
+                        log.error("expected 1 row, got {}. this job will be stuck in IN_PROGRESS status", rowsUpdated);
+                    }
+                    return false;
                 }
-                return false;
+                return true;
             }
-            return true;
         }
     }
 
