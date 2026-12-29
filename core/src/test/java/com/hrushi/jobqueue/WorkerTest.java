@@ -3,8 +3,6 @@ package com.hrushi.jobqueue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.postgresql.ds.PGSimpleDataSource;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.sql.*;
 import java.time.Duration;
@@ -17,7 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 class WorkerTest extends SchemaApplied {
-    private static final Logger log = LoggerFactory.getLogger(WorkerTest.class);
     private PGSimpleDataSource dataSource;
 
     @BeforeEach
@@ -52,9 +49,8 @@ class WorkerTest extends SchemaApplied {
     void givenSimpleEnqueuedJob_whenPolled_thenJobGoesInProgressThenDone() throws SQLException, InterruptedException {
         CountDownLatch jobIsInProgress = new CountDownLatch(1);
         CountDownLatch inProgressStatusAsserted = new CountDownLatch(1);
-        Handler handler = s -> {
+        Handler handler = _ -> {
             jobIsInProgress.countDown();
-            log.info("hello {}", s);
             try {
                 assertThat(inProgressStatusAsserted.await(1, TimeUnit.SECONDS)).isTrue();
             } catch (InterruptedException e) {
@@ -121,9 +117,8 @@ class WorkerTest extends SchemaApplied {
     void givenEnqueuedJobThatThrows_whenPolled_thenJobGoesInProgressThenFailed() throws SQLException, InterruptedException {
         CountDownLatch jobIsInProgress = new CountDownLatch(1);
         CountDownLatch inProgressStatusAsserted = new CountDownLatch(1);
-        Handler handler = s -> {
+        Handler handler = _ -> {
             jobIsInProgress.countDown();
-            log.info("deliberate throw {}", s);
             try {
                 assertThat(inProgressStatusAsserted.await(1, TimeUnit.SECONDS)).isTrue();
             } catch (InterruptedException e) {
@@ -226,7 +221,7 @@ class WorkerTest extends SchemaApplied {
 
     @Test
     void givenEnqueuedJob_whenExecutedOnce_thenIsNotClaimedAgain() throws SQLException {
-        Handler handler = s -> log.info("hello {}", s);
+        Handler handler = _ -> {};
         Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
         worker.start();
         Jobs jobs = new Jobs();
@@ -268,11 +263,10 @@ class WorkerTest extends SchemaApplied {
 
     @Test
     void givenEnqueuedJobThatThrows_whenPolled_thenOtherJobsAreNotAffected() throws SQLException {
-        Handler throwingHandler = s -> {
-            log.info("deliberate throw {}", s);
+        Handler throwingHandler = _ -> {
             throw new RuntimeException("deliberate throw");
         };
-        Handler normalHandler = s -> log.info("hello {}", s);
+        Handler normalHandler = _ -> {};
         Worker worker = new Worker(List.of(new HandlerRegistration("throw", throwingHandler), new HandlerRegistration("normal", normalHandler)), dataSource);
         worker.start();
         Jobs jobs = new Jobs();

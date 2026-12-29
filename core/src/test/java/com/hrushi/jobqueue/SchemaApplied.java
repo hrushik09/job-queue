@@ -9,11 +9,14 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 abstract class SchemaApplied extends Database {
     @BeforeEach
     void applySchema() throws IOException, SQLException {
         String sql;
         try (InputStream in = getClass().getResourceAsStream("/schema.sql")) {
+            assertThat(in).isNotNull();
             sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {
