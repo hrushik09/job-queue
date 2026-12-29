@@ -10,10 +10,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -191,8 +188,31 @@ class WorkerTest extends DatabaseTest {
     }
 
     @Test
-    void givenJobEnqueuedInRolledBackTransaction_whenPolled_thenIsNotClaimed() {
-        throw new AssertionError();
+    void givenJobEnqueuedInRolledBackTransaction_whenPolled_thenIsNotClaimed() throws SQLException, IOException {
+        Worker worker = new Worker(List.of(), dataSource);
+        worker.start();
+        applySchema(postgreSQLContainer);
+        Jobs jobs = new Jobs();
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            conn.setAutoCommit(false);
+            jobs.enqueue(conn, "greet", """
+                    {"name": "John Doe"}
+                    """);
+            conn.rollback();
+        }
+        await().during(Duration.ofSeconds(4))
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> {
+                    try (Connection conn = postgreSQLContainer.createConnection("")) {
+                        try (Statement st = conn.createStatement()) {
+                            try (ResultSet rs = st.executeQuery("select count(*) from job_queue")) {
+                                assertThat(rs.next()).isTrue();
+                                assertThat(rs.getLong(1)).isEqualTo(0);
+                            }
+                        }
+                    }
+                });
+        worker.stop();
     }
 
     @Test
