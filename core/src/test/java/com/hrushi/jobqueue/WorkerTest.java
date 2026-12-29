@@ -259,7 +259,50 @@ class WorkerTest extends DatabaseTest {
     }
 
     @Test
-    void givenEnqueuedJobThatThrows_whenPolled_thenOtherJobsAreNotAffected() {
-        throw new AssertionError();
+    void givenEnqueuedJobThatThrows_whenPolled_thenOtherJobsAreNotAffected() throws SQLException, IOException {
+        Handler throwingHandler = s -> {
+            log.info("deliberate throw {}", s);
+            throw new RuntimeException("deliberate throw");
+        };
+        Handler normalHandler = s -> {
+            log.info("hello {}", s);
+        };
+        Worker worker = new Worker(List.of(new HandlerRegistration("throw", throwingHandler), new HandlerRegistration("normal", normalHandler)), dataSource);
+        worker.start();
+        applySchema(postgreSQLContainer);
+        Jobs jobs = new Jobs();
+        long idForThrow;
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            conn.setAutoCommit(false);
+            idForThrow = jobs.enqueue(conn, "throw", """
+                    {"name": "John Doe"}
+                    """);
+            conn.commit();
+        }
+        long idForNormal;
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            conn.setAutoCommit(false);
+            idForNormal = jobs.enqueue(conn, "normal", """
+                    {"name": "Jane Doe"}
+                    """);
+            conn.commit();
+        }
+        await().atMost(Duration.ofSeconds(2))
+                .untilAsserted(() -> {
+                    try (Connection conn = postgreSQLContainer.createConnection("")) {
+                        try (PreparedStatement ps = conn.prepareStatement("select id, status from job_queue where id = any (?) order by id")) {
+                            ps.setArray(1, conn.createArrayOf("bigint", new Long[]{idForThrow, idForNormal}));
+                            try (ResultSet rs = ps.executeQuery()) {
+                                assertThat(rs.next()).isTrue();
+                                assertThat(rs.getLong("id")).isEqualTo(idForThrow);
+                                assertThat(rs.getString("status")).isEqualTo("FAILED");
+                                assertThat(rs.next()).isTrue();
+                                assertThat(rs.getLong("id")).isEqualTo(idForNormal);
+                                assertThat(rs.getString("status")).isEqualTo("DONE");
+                            }
+                        }
+                    }
+                });
+        worker.stop();
     }
 }
