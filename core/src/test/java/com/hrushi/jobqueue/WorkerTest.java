@@ -42,6 +42,7 @@ class WorkerTest extends DatabaseTest {
         assertThat(Thread.getAllStackTraces().keySet())
                 .extracting(Thread::getName)
                 .contains("job-poller");
+        worker.stop();
     }
 
     @Test
