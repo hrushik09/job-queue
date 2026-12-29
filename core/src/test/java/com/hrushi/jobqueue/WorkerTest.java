@@ -216,7 +216,7 @@ class WorkerTest extends DatabaseTest {
     }
 
     @Test
-    void givenEnqueuedJob_whenExecutedOnce_thenIsNotClaimedAgain() throws SQLException, IOException, InterruptedException {
+    void givenEnqueuedJob_whenExecutedOnce_thenIsNotClaimedAgain() throws SQLException, IOException {
         Handler handler = s -> log.info("hello {}", s);
         Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
         worker.start();
