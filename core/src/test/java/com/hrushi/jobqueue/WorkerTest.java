@@ -216,8 +216,46 @@ class WorkerTest extends DatabaseTest {
     }
 
     @Test
-    void givenEnqueuedJob_whenExecutedOnce_thenIsNotClaimedAgain() {
-        throw new AssertionError();
+    void givenEnqueuedJob_whenExecutedOnce_thenIsNotClaimedAgain() throws SQLException, IOException, InterruptedException {
+        Handler handler = s -> log.info("hello {}", s);
+        Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
+        worker.start();
+        applySchema(postgreSQLContainer);
+        Jobs jobs = new Jobs();
+        long id;
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            conn.setAutoCommit(false);
+            id = jobs.enqueue(conn, "greet", """
+                    {"name": "John Doe"}
+                    """);
+            conn.commit();
+        }
+        await().atMost(Duration.ofSeconds(2))
+                .untilAsserted(() -> {
+                    try (Connection conn = postgreSQLContainer.createConnection("")) {
+                        try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
+                            ps.setLong(1, id);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                assertThat(rs.next()).isTrue();
+                                assertThat(rs.getString("status")).isEqualTo("DONE");
+                            }
+                        }
+                    }
+                });
+        await().during(Duration.ofSeconds(4))
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> {
+                    try (Connection conn = postgreSQLContainer.createConnection("")) {
+                        try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
+                            ps.setLong(1, id);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                assertThat(rs.next()).isTrue();
+                                assertThat(rs.getString("status")).isEqualTo("DONE");
+                            }
+                        }
+                    }
+                });
+        worker.stop();
     }
 
     @Test
