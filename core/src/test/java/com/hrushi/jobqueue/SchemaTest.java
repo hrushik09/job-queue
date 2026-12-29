@@ -3,58 +3,16 @@ package com.hrushi.jobqueue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.sql.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@Testcontainers
-class SchemaTest extends DatabaseTest {
-    @Container
-    PostgreSQLContainer postgreSQLContainer = new PostgreSQLContainer("postgres:18");
-
-    @Test
-    void givenSchemaLocation_whenRead_thenNotEmpty() throws IOException {
-        try (InputStream in = getClass().getResourceAsStream("/schema.sql")) {
-            assertThat(in).isNotNull();
-            String sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-            assertThat(sql).isNotEmpty();
-        }
-    }
-
-    @Test
-    void givenSchema_whenApplied_thenTableExists() throws IOException, SQLException {
-        String sql;
-        try (InputStream in = getClass().getResourceAsStream("/schema.sql")) {
-            sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        }
-        try (Connection conn = postgreSQLContainer.createConnection("")) {
-            try (Statement st = conn.createStatement()) {
-                st.execute(sql);
-            }
-        }
-        try (Connection conn = postgreSQLContainer.createConnection("")) {
-            try (Statement st = conn.createStatement()) {
-                try (ResultSet rs = st.executeQuery("select to_regclass('public.job_queue') as table_name")) {
-                    assertThat(rs.next()).isTrue();
-                    assertThat(rs.getString("table_name")).isEqualTo("job_queue");
-                    assertThat(rs.next()).isFalse();
-                }
-            }
-        }
-    }
-
+class SchemaTest extends SchemaApplied {
     @ParameterizedTest
     @ValueSource(ints = {0, 37})
-    void givenTypeLengthOutsideRange_whenInserted_thenRejected(int length) throws IOException, SQLException {
-        applySchema(postgreSQLContainer);
+    void givenTypeLengthOutsideRange_whenInserted_thenRejected(int length) throws SQLException {
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (PreparedStatement ps = conn.prepareStatement("insert into job_queue (type, payload) values (?, '{}'::jsonb)")) {
                 ps.setString(1, "a".repeat(length));
@@ -66,8 +24,7 @@ class SchemaTest extends DatabaseTest {
     }
 
     @Test
-    void givenJob_whenInserted_thenStatusIsPending() throws IOException, SQLException {
-        applySchema(postgreSQLContainer);
+    void givenJob_whenInserted_thenStatusIsPending() throws SQLException {
         long id;
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             try (Statement st = conn.createStatement()) {
