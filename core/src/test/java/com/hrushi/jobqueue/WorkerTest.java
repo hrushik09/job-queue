@@ -110,8 +110,56 @@ class WorkerTest extends DatabaseTest {
     }
 
     @Test
-    void givenEnqueuedJobThatThrows_whenPolled_thenJobGoesInProgressThenFailed() {
-        throw new AssertionError();
+    void givenEnqueuedJobThatThrows_whenPolled_thenJobGoesInProgressThenFailed() throws SQLException, IOException, InterruptedException {
+        CountDownLatch jobIsInProgress = new CountDownLatch(1);
+        CountDownLatch inProgressStatusAsserted = new CountDownLatch(1);
+        Handler handler = s -> {
+            jobIsInProgress.countDown();
+            log.info("deliberate throw {}", s);
+            try {
+                assertThat(inProgressStatusAsserted.await(1, TimeUnit.SECONDS)).isTrue();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            throw new RuntimeException("deliberate throw");
+        };
+        Worker worker = new Worker(List.of(new HandlerRegistration("greet", handler)), dataSource);
+        worker.start();
+        applySchema(postgreSQLContainer);
+        Jobs jobs = new Jobs();
+        long id;
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            conn.setAutoCommit(false);
+            id = jobs.enqueue(conn, "greet", """
+                    {"name": "John Doe"}
+                    """);
+            conn.commit();
+        }
+        assertThat(jobIsInProgress.await(2, TimeUnit.SECONDS)).isTrue();
+        try (Connection conn = postgreSQLContainer.createConnection("")) {
+            try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
+                ps.setLong(1, id);
+                try (ResultSet rs = ps.executeQuery()) {
+                    assertThat(rs.next()).isTrue();
+                    assertThat(rs.getString("status")).isEqualTo("IN_PROGRESS");
+                }
+            }
+        }
+        inProgressStatusAsserted.countDown();
+        await().atMost(Duration.ofSeconds(4))
+                .pollInterval(Duration.ofMillis(500))
+                .untilAsserted(() -> {
+                    try (Connection conn = postgreSQLContainer.createConnection("")) {
+                        try (PreparedStatement ps = conn.prepareStatement("select status from job_queue where id = ?")) {
+                            ps.setLong(1, id);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                assertThat(rs.next()).isTrue();
+                                assertThat(rs.getString("status")).isEqualTo("FAILED");
+                            }
+                        }
+                    }
+                });
+        worker.stop();
     }
 
     @Test
