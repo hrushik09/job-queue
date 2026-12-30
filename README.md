@@ -11,3 +11,8 @@ A client first registers handlers for the job and then enqueues the jobs. A back
 Client will provide a string `type` (length between 1 and 36) and a string `payload` (this will be stored as `jsonb`).
 
 The job will have status of 'PENDING' on creation.
+
+
+## How to run Demo
+
+Check [Demo README](/demo/README.md)
