@@ -7,7 +7,7 @@ import java.util.Objects;
 
 class Registry {
     private final Map<String, Handler> map;
-    private final String[] jobsTypes;
+    private final String[] types;
 
     Registry(List<HandlerRegistration> registrations) {
         Map<String, Handler> handlers = new HashMap<>();
@@ -18,7 +18,7 @@ class Registry {
             }
         }
         this.map = Map.copyOf(handlers);
-        this.jobsTypes = handlers.keySet().toArray(String[]::new);
+        this.types = handlers.keySet().toArray(String[]::new);
     }
 
     Handler handlerFor(String type) {
@@ -31,6 +31,6 @@ class Registry {
     }
 
     String[] registeredTypes() {
-        return jobsTypes;
+        return types;
     }
 }

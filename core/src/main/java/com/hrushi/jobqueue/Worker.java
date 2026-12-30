@@ -56,7 +56,7 @@ public class Worker {
     }
 
     private void processJobs() {
-        List<Job> jobs = pollJobs();
+        List<Job> jobs = fetchJobs();
         if (jobs.isEmpty()) {
             return;
         }
@@ -98,7 +98,7 @@ public class Worker {
         }
     }
 
-    private List<Job> pollJobs() {
+    private List<Job> fetchJobs() {
         try (Connection conn = dataSource.getConnection()) {
             String sql = """
                     select id, type, payload
