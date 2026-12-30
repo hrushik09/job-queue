@@ -165,10 +165,10 @@ class WorkerTest extends SchemaApplied {
     void givenJobEnqueuedInRolledBackTransaction_whenPolled_thenIsNotClaimed() throws SQLException {
         Worker worker = new Worker(List.of(), dataSource);
         worker.start();
-        Jobs jobs = new Jobs();
+        JobQueue jobQueue = new JobQueue();
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             conn.setAutoCommit(false);
-            jobs.enqueue(conn, "dummy", "{}");
+            jobQueue.enqueue(conn, "dummy", "{}");
             conn.rollback();
         }
         await().during(Duration.ofSeconds(4))

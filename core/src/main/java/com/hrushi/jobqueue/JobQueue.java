@@ -5,7 +5,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-public class Jobs {
+public class JobQueue {
     public long enqueue(Connection connection, String type, String payload) throws SQLException {
         if (type.isEmpty() || type.length() > 36) {
             throw new IllegalArgumentException("type length must be [1, 36]");

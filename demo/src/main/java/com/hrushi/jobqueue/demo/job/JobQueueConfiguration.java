@@ -1,13 +1,13 @@
 package com.hrushi.jobqueue.demo.job;
 
-import com.hrushi.jobqueue.Jobs;
+import com.hrushi.jobqueue.JobQueue;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-class JobsConfiguration {
+class JobQueueConfiguration {
     @Bean
-    Jobs jobs() {
-        return new Jobs();
+    JobQueue jobQueue() {
+        return new JobQueue();
     }
 }
