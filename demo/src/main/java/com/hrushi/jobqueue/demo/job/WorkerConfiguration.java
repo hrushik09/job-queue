@@ -1,4 +1,4 @@
-package com.hrushi.jobqueue.demo.worker;
+package com.hrushi.jobqueue.demo.job;
 
 import com.hrushi.jobqueue.Handler;
 import com.hrushi.jobqueue.HandlerRegistration;
