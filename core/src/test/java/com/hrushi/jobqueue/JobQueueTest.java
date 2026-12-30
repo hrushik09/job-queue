@@ -14,7 +14,7 @@ import java.sql.SQLException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class JobsTest extends SchemaApplied {
+class JobQueueTest extends SchemaApplied {
     @Test
     void givenJobEnqueuedForTransactionInProgress_whenTransactionCommitted_thenJobIsCommittedToo() throws SQLException, JSONException {
         long id = enqueue("enqueued", """
@@ -40,7 +40,7 @@ class JobsTest extends SchemaApplied {
         long id;
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             conn.setAutoCommit(false);
-            id = new Jobs().enqueue(conn, "dummy", "{}");
+            id = new JobQueue().enqueue(conn, "dummy", "{}");
             conn.rollback();
         }
         try (Connection conn = postgreSQLContainer.createConnection("")) {
@@ -57,7 +57,7 @@ class JobsTest extends SchemaApplied {
     void givenConnectionWithAutoCommitOn_whenJobEnqueued_thenThrows() throws SQLException {
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             conn.setAutoCommit(true);
-            assertThatThrownBy(() -> new Jobs().enqueue(conn, "dummy", "{}"))
+            assertThatThrownBy(() -> new JobQueue().enqueue(conn, "dummy", "{}"))
                     .isInstanceOf(AutoCommitConnectionRejectedException.class)
                     .hasMessage("connection is rejected because is has auto-commit on");
         }
@@ -68,7 +68,7 @@ class JobsTest extends SchemaApplied {
     void givenTypeLengthOutsideRange_whenEnqueued_thenThrows(int length) throws SQLException {
         try (Connection conn = postgreSQLContainer.createConnection("")) {
             conn.setAutoCommit(false);
-            assertThatThrownBy(() -> new Jobs().enqueue(conn, "a".repeat(length), "{}"))
+            assertThatThrownBy(() -> new JobQueue().enqueue(conn, "a".repeat(length), "{}"))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessage("type length must be [1, 36]");
         }
