@@ -1,27 +1,44 @@
 package com.hrushi.jobqueue.demo.register;
 
+import com.hrushi.jobqueue.Jobs;
+import com.hrushi.jobqueue.demo.greet.Greeting;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.sql.Connection;
 
 @Service
 class RegisterService {
     private final JdbcClient jdbcClient;
+    private final Jobs jobs;
+    private final JdbcTemplate jdbcTemplate;
+    private final JsonMapper jsonMapper;
 
-    RegisterService(JdbcClient jdbcClient) {
+    RegisterService(JdbcClient jdbcClient, Jobs jobs, JdbcTemplate jdbcTemplate, JsonMapper jsonMapper) {
         this.jdbcClient = jdbcClient;
+        this.jobs = jobs;
+        this.jdbcTemplate = jdbcTemplate;
+        this.jsonMapper = jsonMapper;
     }
 
     @Transactional
     void register(RegisterRequest request) {
         jdbcClient.sql("""
-                insert into users (first_name, last_name, email, address)
-                values (:firstName, :lastName, :email, :address)
-                """)
+                        insert into users (first_name, last_name, email, address)
+                        values (:firstName, :lastName, :email, :address)
+                        """)
                 .param("firstName", request.firstName())
                 .param("lastName", request.lastName())
                 .param("email", request.email())
                 .param("address", request.address())
                 .update();
+        Greeting greeting = new Greeting(request.firstName(), request.lastName(), request.email());
+        jdbcTemplate.execute((Connection conn) -> {
+            jobs.enqueue(conn, "greet", jsonMapper.writeValueAsString(greeting));
+            return null;
+        });
     }
 }
