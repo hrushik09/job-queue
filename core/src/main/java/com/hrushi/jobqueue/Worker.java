@@ -56,24 +56,24 @@ public class Worker {
     }
 
     private void processJobs() {
-        List<PolledJob> polledJobs = pollJobs();
-        if (polledJobs.isEmpty()) {
+        List<Job> jobs = pollJobs();
+        if (jobs.isEmpty()) {
             return;
         }
-        for (PolledJob polledJob : polledJobs) {
+        for (Job job : jobs) {
             try {
-                if (!updateStatus("PENDING", "IN_PROGRESS", polledJob.id())) {
+                if (!updateStatus("PENDING", "IN_PROGRESS", job.id())) {
                     continue;
                 }
-                Handler handler = registry.handlerFor(polledJob.type());
+                Handler handler = registry.handlerFor(job.type());
                 try {
-                    handler.handle(polledJob.payload());
-                    updateStatus("IN_PROGRESS", "DONE", polledJob.id());
+                    handler.handle(job.payload());
+                    updateStatus("IN_PROGRESS", "DONE", job.id());
                 } catch (Exception e) {
-                    updateStatus("IN_PROGRESS", "FAILED", polledJob.id());
+                    updateStatus("IN_PROGRESS", "FAILED", job.id());
                 }
             } catch (SQLException e) {
-                log.error("error while processing job {}", polledJob.id(), e);
+                log.error("error while processing job {}", job.id(), e);
             }
         }
     }
@@ -98,7 +98,7 @@ public class Worker {
         }
     }
 
-    private List<PolledJob> pollJobs() {
+    private List<Job> pollJobs() {
         try (Connection conn = dataSource.getConnection()) {
             String sql = """
                     select id, type, payload
@@ -110,12 +110,12 @@ public class Worker {
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setArray(1, conn.createArrayOf("text", registry.registeredTypes()));
                 try (ResultSet rs = ps.executeQuery()) {
-                    List<PolledJob> polledJobs = new ArrayList<>();
+                    List<Job> jobs = new ArrayList<>();
                     while (rs.next()) {
-                        polledJobs.add(new PolledJob(rs.getLong("id"),
+                        jobs.add(new Job(rs.getLong("id"),
                                 rs.getString("type"), rs.getString("payload")));
                     }
-                    return polledJobs;
+                    return jobs;
                 }
             }
         } catch (SQLException e) {
